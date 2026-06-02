@@ -78,13 +78,13 @@
     }
 
     function initWelcome() {
-        // 检查是否已显示过欢迎弹窗
-        // if (!sessionStorage.getItem(VISIT_SESSION_KEY)) {
-        //     sessionStorage.setItem(VISIT_SESSION_KEY, 'true');
-        //     showWelcomeToast();
-        // }
-        // 显示欢迎弹窗
-        showWelcomeToast();
+        // 检查是否为首页（路径为 "/" 或 "/index.html"）
+        const isHomePage = window.location.pathname === '/' || window.location.pathname === '/index.html';
+        
+        // 只在首页显示欢迎弹窗
+        if (isHomePage) {
+            showWelcomeToast();
+        }
     }
 
     if (document.readyState === 'loading') {
