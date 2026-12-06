@@ -1,0 +1,45 @@
+<div id="island-search-root"></div>
+<script>
+	import { mount, tick } from "svelte";
+	import { SEARCH_MODAL_TOGGLE_EVENT, requestSearchModalToggle } from "@/utils/search-modal-controller";
+	import { url } from "@/utils/url-utils";
+
+	let index: Promise<void> | undefined;
+	window.__loadPagefind = () => {
+		if (import.meta.env.DEV || window.pagefind) return Promise.resolve();
+		return (index ??= import(/* @vite-ignore */ url("/pagefind/pagefind.js"))
+			.then(async (pagefind) => {
+				await pagefind.options({ excerptLength: 20 });
+				window.pagefind = pagefind;
+				document.dispatchEvent(new Event("pagefindready"));
+			})
+			.catch(() => {
+				index = undefined;
+				document.dispatchEvent(new Event("pagefindloaderror"));
+			}));
+	};
+
+	document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element) || !event.target.closest("#display-settings-switch, #mobile-display-settings-switch")) return;
+  document.getElementById("display-setting")?.classList.toggle("float-panel-closed");
+});
+let loading: Promise<void> | undefined;
+	let mounted = false;
+	document.addEventListener("keydown", (event) => {
+		if (mounted || !(event.ctrlKey || event.metaKey) || event.code !== "KeyK") return;
+		event.preventDefault();
+		requestSearchModalToggle();
+	});
+	window.addEventListener(SEARCH_MODAL_TOGGLE_EVENT, () => {
+		void window.__loadPagefind?.();
+		const target = document.getElementById("island-search-root");
+		if (mounted || loading || !target) return;
+		loading = import("./SearchModal.svelte").then(async ({ default: SearchModal }) => {
+			mount(SearchModal, { target });
+			await tick();
+			mounted = true;
+		}).catch((error) => console.error("Search could not open", error)).finally(() => {
+			loading = undefined;
+		});
+	});
+</script>

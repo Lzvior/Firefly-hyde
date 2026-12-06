@@ -34,6 +34,7 @@ export function initLayout(): void {
 	setClickOutsideToClose("display-setting", [
 		"display-setting",
 		"display-settings-switch",
+		"mobile-display-settings-switch",
 	]);
 	// nav-menu-panel 现为全屏抽屉（inset-0），点击外部永不触发且由遮罩点击关闭，
 	// 不再注册 click-outside（见 NavMenuPanel.astro 的 document 委托）。

@@ -54,7 +54,7 @@ const links: NavBarLink[] = [
 		name: "其他",
 		url: "#",
 		icon: "material-symbols:more-horiz-rounded",
-		children: [LinkPresets.Projects, LinkPresets.Skills, LinkPresets.Booknav, LinkPresets.Sponsor, LinkPresets.About],
+		children: [LinkPresets.Projects, LinkPresets.Skills, LinkPresets.Sponsor, LinkPresets.About],
 	},
 ];
 

@@ -11,6 +11,11 @@ import FancyboxManager from "@components/features/FancyboxManager.astro";
 import FontSetup from "@components/features/FontSetup.astro";
 import GithubCardManager from "@components/features/GithubCardManager.astro";
 import MusicManager from "@components/features/MusicManager.astro";
+import DynamicIsland from "@components/layout/DynamicIsland.astro";
+import MobileDock from "@components/layout/MobileDock.astro";
+import FloatingMusicPlayer from "@components/features/FloatingMusicPlayer.astro";
+import DisplaySettings from "@components/controls/DisplaySettingsIntegrated.svelte";
+import SearchSurface from "@components/controls/IslandSearch.astro";
 import MusicPlayerView from "@components/features/MusicPlayerView.astro";
 import SakuraEffect from "@components/features/SakuraEffect.astro";
 import ScrollProgressBar from "@components/features/ScrollProgressBar.astro";
@@ -648,6 +653,11 @@ const isLocalPreview =
     {shouldShowTopHighlight && <div class="top-gradient-highlight"></div>}
     <ConfigCarrier />
     <MusicManager />
+    <DynamicIsland />
+    <MobileDock />
+    <FloatingMusicPlayer />
+    <SearchSurface />
+    <DisplaySettings client:idle />
     <slot />
 
     <!-- 播放器视图脚本：必须在 <slot /> 之后（解析到它时所有 widget 的 DOM 要已存在），
