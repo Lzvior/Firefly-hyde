@@ -45,17 +45,14 @@ export function getTagUrl(tag: string): string {
 }
 
 export function getCategoryUrl(category: string | null): string {
-	if (
-		!category ||
-		category.trim() === "" ||
-		category.trim().toLowerCase() === i18n(I18nKey.uncategorized).toLowerCase()
-	)
-		return url("/categories/uncategorized/");
-	return url(`/categories/${encodeURIComponent(category.trim())}/`);
+	if (!category || category.trim() === "" || category.trim().toLowerCase() === i18n(I18nKey.uncategorized).toLowerCase()) {
+		return url("/archive/?uncategorized=1");
+	}
+	return url(`/archive/?category=${encodeURIComponent(category.trim())}`);
 }
 
 export function getCategoryPageUrl(): string {
-	return url("/categories/");
+	return url("/graph/");
 }
 
 export function getDir(path: string): string {

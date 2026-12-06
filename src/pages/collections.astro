@@ -1,0 +1,26 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { booknavConfig } from "@/config/booknavConfig";
+---
+<MainGridLayout title="导航" description="常用工具和书签导航">
+	<section class="card-base px-6 py-7 md:px-9">
+		<header class="mb-8">
+			<p class="text-xs uppercase tracking-[0.2em] text-(--primary)">Collections</p>
+			<h1 class="mt-2 text-3xl font-bold">导航</h1>
+			<p class="mt-2 text-sm text-50">把常用的开发、设计和生活工具放在一起。</p>
+		</header>
+		<div class="grid gap-5 md:grid-cols-2">
+			{booknavConfig.filter((group) => group.items.length > 0).map((group) => (
+				<section class="rounded-2xl border border-black/8 p-5 dark:border-white/10">
+					<div class="mb-4 flex items-start gap-3">
+						<span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-(--primary)/12 text-(--primary)">{group.icon ? "✦" : "•"}</span>
+						<div><h2 class="font-semibold">{group.name}</h2><p class="mt-1 text-xs text-40">{group.desc}</p></div>
+					</div>
+					<div class="grid gap-2">
+						{group.items.map((item) => <a href={item.url} target="_blank" rel="noopener noreferrer" class="rounded-xl px-3 py-2 transition hover:bg-(--primary)/10"><strong class="block text-sm">{item.title}</strong>{item.desc && <span class="mt-1 block text-xs text-40">{item.desc}</span>}</a>)}
+					</div>
+				</section>
+			))}
+		</div>
+	</section>
+</MainGridLayout>

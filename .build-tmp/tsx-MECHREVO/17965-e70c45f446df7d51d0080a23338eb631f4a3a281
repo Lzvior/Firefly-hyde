@@ -1,0 +1,1 @@
+{"code":"var enable=false;var icp=\"\";var gongan=\"\";var footer_default={enable,icp,gongan};export{footer_default as default,enable,gongan,icp};\n","warnings":[],"map":{"version":3,"mappings":"AACC,WAAU,MACV,QAAO,GACP,WAAU,GAHX,oBACC,OACA,IACA,MACD","names":[],"ignoreList":[],"sources":["D:\\blog\\Firefly-hyde\\src\\config\\settings\\footer.json"],"sourcesContent":[null]}}

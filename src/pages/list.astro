@@ -1,0 +1,30 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSortedPostsList } from "@/utils/content-utils";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+
+const posts = await getSortedPostsList();
+---
+<MainGridLayout title={i18n(I18nKey.postList)} description="本站文章文档列表">
+	<section class="card-base px-6 py-7 md:px-9">
+		<header class="mb-6">
+			<p class="text-xs uppercase tracking-[0.2em] text-(--primary)">Documents</p>
+			<h1 class="mt-2 text-3xl font-bold">文档</h1>
+			<p class="mt-2 text-sm text-50">按时间浏览本站公开文章。</p>
+		</header>
+		<div class="grid gap-3">
+			{posts.map((post, index) => (
+				<a class="group flex items-center gap-4 rounded-2xl border border-black/8 px-4 py-4 transition hover:border-(--primary)/40 hover:bg-(--primary)/5 dark:border-white/10" href={getPostUrlBySlug(post.id)}>
+					<span class="w-8 shrink-0 text-right text-xs text-30">{String(index + 1).padStart(2, "0")}</span>
+					<span class="min-w-0 flex-1">
+						<strong class="block truncate text-base text-80 transition group-hover:text-(--primary)">{post.data.title}</strong>
+						<span class="mt-1 block text-xs text-40">{post.data.published.toLocaleDateString("zh-CN")}{post.data.category ? ` · ${post.data.category}` : ""}</span>
+					</span>
+					<span class="text-xl text-30 transition group-hover:translate-x-1 group-hover:text-(--primary)">→</span>
+				</a>
+			))}
+		</div>
+	</section>
+</MainGridLayout>

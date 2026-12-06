@@ -1,0 +1,98 @@
+/* Reference-inspired segmented navigation. The center rail remains horizontally scrollable. */
+#navbar.reference-navbar {
+	position: relative;
+	z-index: 80;
+	height: 4.25rem;
+	pointer-events: auto;
+}
+.reference-navbar__segments {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: min(100%, var(--page-width));
+	height: 100%;
+	margin-inline: auto;
+}
+.reference-navbar__segment {
+	position: absolute;
+	top: 50%;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	padding: 0.3rem 0.45rem;
+	border: 1px solid color-mix(in srgb, var(--deep-text) 9%, transparent);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+	box-shadow: 0 0.4rem 1.5rem rgb(0 0 0 / 8%);
+	backdrop-filter: blur(18px);
+	transform: translateY(-50%);
+	transition: width 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+}
+.reference-navbar__segment--left { left: 0; }
+.reference-navbar__segment--center { left: 50%; max-width: min(60vw, 52rem); transform: translate(-50%, -50%); overflow: hidden; }
+.reference-navbar__segment--right { right: 0; gap: 0.15rem; }
+.reference-navbar__brand { display: inline-flex; align-items: center; gap: 0.55rem; min-width: 0; height: 2.35rem; padding: 0 0.45rem; color: var(--deep-text); text-decoration: none; }
+.reference-navbar__brand img, .reference-navbar__brand svg { width: 1.7rem; height: 1.7rem; flex: 0 0 auto; object-fit: contain; border-radius: 50%; }
+.reference-navbar__brand-text { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+.reference-navbar__nav-scroll { display: flex; align-items: center; gap: 0.15rem; max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.reference-navbar__nav-scroll::-webkit-scrollbar { display: none; }
+.reference-navbar__item, .reference-navbar__group > summary { display: inline-flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; height: 2.25rem; padding: 0 0.72rem; border: 0; border-radius: 999px; color: var(--deep-text); background: transparent; font-size: 0.84rem; font-weight: 560; text-decoration: none; white-space: nowrap; cursor: pointer; list-style: none; }
+.reference-navbar__item:hover, .reference-navbar__group > summary:hover, .reference-navbar__group[open] > summary { color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, transparent); }
+.reference-navbar__item svg, .reference-navbar__group summary svg { width: 1.05rem; height: 1.05rem; }
+.reference-navbar__arrow { transition: transform 0.2s ease; }
+.reference-navbar__group[open] .reference-navbar__arrow { transform: rotate(180deg); }
+.reference-navbar__group { position: relative; }
+.reference-navbar__submenu { position: absolute; top: calc(100% + 0.7rem); left: 50%; z-index: 120; display: grid; min-width: 11rem; padding: 0.45rem; border: 1px solid color-mix(in srgb, var(--deep-text) 12%, transparent); border-radius: 0.85rem; background: var(--float-panel-bg, var(--card-bg)); box-shadow: 0 1rem 3rem rgb(0 0 0 / 14%); transform: translateX(-50%); }
+.reference-navbar__submenu a { display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.65rem; border-radius: 0.55rem; color: var(--deep-text); font-size: 0.82rem; text-decoration: none; white-space: nowrap; }
+.reference-navbar__submenu a:hover { color: var(--primary); background: color-mix(in srgb, var(--deep-text) 7%, transparent); }
+.reference-navbar__icon-button, .reference-navbar__segment--right button, .reference-navbar__segment--right #search-switch { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: 0 0 auto; border: 0; border-radius: 999px; color: var(--deep-text); background: transparent; cursor: pointer; }
+.reference-navbar__icon-button:hover, .reference-navbar__segment--right #search-switch:hover { color: var(--primary); background: color-mix(in srgb, var(--deep-text) 8%, transparent); }
+.reference-navbar__icon-button svg, .reference-navbar__segment--right #search-switch svg { width: 1.15rem; height: 1.15rem; }
+.reference-navbar__search #search-bar { display: none !important; }
+.reference-navbar__search #search-switch { display: inline-grid !important; }
+.reference-navbar__search #search-panel { top: 3.4rem; right: 0; left: auto; width: min(30rem, calc(100vw - 2rem)); }
+.reference-navbar__theme button { width: 2.25rem; height: 2.25rem; border-radius: 999px; }
+.reference-navbar__tools-panel { position: absolute; top: calc(100% + 0.65rem); right: 0; z-index: 140; width: min(24rem, calc(100vw - 1.5rem)); padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--deep-text) 12%, transparent); border-radius: 1rem; color: var(--deep-text); background: var(--float-panel-bg, var(--card-bg)); box-shadow: 0 1.2rem 3rem rgb(0 0 0 / 18%); }
+.reference-navbar__tools-head { display: flex; align-items: center; gap: 0.7rem; padding: 0.1rem 0.2rem 0.65rem; border-bottom: 1px solid color-mix(in srgb, var(--deep-text) 10%, transparent); font-size: 0.8rem; }
+.reference-navbar__tools-head span:first-child { margin-right: auto; }
+.reference-navbar__tools-head button, .reference-navbar__tools-head a { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; color: inherit; background: transparent; }
+.reference-navbar__tools-head button:hover, .reference-navbar__tools-head a:hover { color: var(--primary); background: color-mix(in srgb, var(--deep-text) 8%, transparent); }
+.reference-navbar__tool-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 0.25rem 0.1rem; font-size: 0.84rem; }
+.reference-navbar__tool-actions { display: flex; gap: 0.2rem; }
+.reference-navbar__tool-actions button, .reference-navbar__tool-row a { border: 0; border-radius: 999px; padding: 0.3rem 0.6rem; color: var(--deep-text); background: color-mix(in srgb, var(--deep-text) 7%, transparent); text-decoration: none; cursor: pointer; }
+.reference-navbar__tool-actions button:hover, .reference-navbar__tool-row a:hover { color: var(--primary); }
+.reference-navbar__music-disc { position: fixed; left: 1rem; bottom: 1rem; z-index: 1000; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border: 1px solid color-mix(in srgb, var(--deep-text) 14%, transparent); border-radius: 50%; color: var(--deep-text); background: color-mix(in srgb, var(--card-bg) 86%, transparent); box-shadow: 0 0.7rem 2rem rgb(0 0 0 / 16%); backdrop-filter: blur(16px); text-decoration: none; transition: transform 0.25s ease, color 0.2s ease; }
+.reference-navbar__music-disc:hover { color: var(--primary); transform: rotate(18deg) scale(1.06); }
+.reference-navbar__music-disc svg { width: 1.55rem; height: 1.55rem; }
+.reference-navbar__mobile-panel { position: fixed; inset: 4.5rem 0.75rem auto; z-index: 100; max-height: calc(100dvh - 5.5rem); overflow: auto; padding: 0.7rem; border: 1px solid color-mix(in srgb, var(--deep-text) 12%, transparent); border-radius: 1rem; background: var(--float-panel-bg, var(--card-bg)); box-shadow: 0 1rem 3rem rgb(0 0 0 / 18%); }
+.reference-navbar__mobile-panel-inner { display: grid; gap: 0.2rem; }
+.reference-navbar__mobile-panel a, .reference-navbar__mobile-panel summary { display: block; padding: 0.7rem 0.8rem; border-radius: 0.55rem; color: var(--deep-text); text-decoration: none; list-style: none; }
+.reference-navbar__mobile-panel a:hover, .reference-navbar__mobile-panel summary:hover { color: var(--primary); background: color-mix(in srgb, var(--deep-text) 7%, transparent); }
+.reference-navbar__mobile-panel details a { padding-left: 1.5rem; font-size: 0.9rem; }
+#navbar.reference-navbar--scrolled .reference-navbar__segment--left .reference-navbar__brand-text { max-width: 0; opacity: 0; }
+#navbar.reference-navbar--scrolled .reference-navbar__segment--left { width: 2.35rem; overflow: hidden; }
+
+@media (max-width: 1023px) {
+	#navbar.reference-navbar { height: 3.8rem; }
+	.reference-navbar__segments { padding-inline: 0.6rem; justify-content: space-between; }
+	.reference-navbar__segment { position: relative; top: auto; left: auto; right: auto; transform: none; }
+	.reference-navbar__segment--center { display: none; }
+	.reference-navbar__segment--left { box-shadow: none; }
+	.reference-navbar__segment--right { margin-left: auto; box-shadow: none; }
+	.reference-navbar__brand-text { max-width: 9rem; }
+	.reference-navbar__mobile-only, .reference-navbar__mobile-panel { display: none; }
+	.reference-navbar__mobile-dock { position: fixed; right: 0.75rem; bottom: max(0.65rem, env(safe-area-inset-bottom)); left: 0.75rem; z-index: 1200; display: flex; align-items: center; justify-content: space-around; min-height: 3.35rem; padding: 0.35rem 0.5rem; border: 1px solid color-mix(in srgb, var(--deep-text) 12%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--card-bg) 88%, transparent); box-shadow: 0 0.8rem 2.5rem rgb(0 0 0 / 18%); backdrop-filter: blur(18px); }
+	.reference-navbar__mobile-dock a, .reference-navbar__mobile-dock button { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 2.8rem; height: 2.55rem; padding-inline: 0.65rem; border: 0; border-radius: 999px; color: var(--deep-text); background: transparent; text-decoration: none; }
+	.reference-navbar__mobile-dock a:hover, .reference-navbar__mobile-dock button:hover { color: var(--primary); background: color-mix(in srgb, var(--deep-text) 8%, transparent); }
+	.reference-navbar__mobile-dock svg { width: 1.15rem; height: 1.15rem; }
+	.reference-navbar__music-disc { display: none; }
+	.reference-navbar__mobile-only { display: inline-grid; }
+	.reference-navbar__mobile-panel { display: block; }
+}
+
+@media (max-width: 560px) {
+	.reference-navbar__brand-text { max-width: 6.5rem; font-size: 0.7rem; }
+	.reference-navbar__theme { display: none; }
+	.reference-navbar__segment--right { gap: 0; }
+}

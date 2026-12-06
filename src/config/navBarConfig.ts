@@ -1,336 +1,62 @@
-import {
-	type NavBarConfig,
-	type NavBarLink,
-	type NavBarSearchConfig,
-	NavBarSearchMethod,
-} from "../types/navBarConfig";
+import type { NavBarConfig, NavBarLink } from "../types/navBarConfig";
 
-// ============================================================================
-// 导航栏配置 - 根据顺序动态生成导航栏链接
-// NavBar Configuration - Dynamically generate navigation bar links based on order
-// ============================================================================
-const getDynamicNavBarConfig = (): NavBarConfig => {
-	// 基础导航栏链接
-	const links: NavBarLink[] = [];
+export const LinkPresets: Record<string, NavBarLink> = {
+	Home: { name: "主页", url: "/", icon: "material-symbols:home" },
+	Collections: { name: "导航", url: "/collections/", icon: "material-symbols:explore-rounded", pageKey: "collections" },
+	PostList: { name: "文档", url: "/list/", icon: "material-symbols:description-rounded", pageKey: "postList" },
+	Archive: { name: "归档", url: "/archive/", icon: "material-symbols:archive", pageKey: "archive" },
+	Graph: { name: "图谱", url: "/graph/", icon: "material-symbols:hub-rounded", pageKey: "categories" },
+	Friends: { name: "友链", url: "/friends/", icon: "material-symbols:link-rounded", pageKey: "friends" },
+	Bilibili: { name: "哔哩哔哩", url: "/bilibili/", icon: "fa7-brands:bilibili", pageKey: "bilibili" },
+	Music: { name: "音乐", url: "/music/", icon: "material-symbols:music-note-rounded", pageKey: "music" },
+	Moments: { name: "朋友圈", url: "/moments/", icon: "material-symbols:rss-feed-rounded", pageKey: "dynamic" },
+	Diary: { name: "说说", url: "/moments/diary/", icon: "mdi:wechat", pageKey: "dynamic" },
+	Dynamic: { name: "动态", url: "/dynamic/", icon: "material-symbols:bolt-rounded", pageKey: "dynamic" },
+	Gallery: { name: "相册", url: "/gallery/", icon: "material-symbols:photo-library", pageKey: "gallery" },
+	Devices: { name: "设备", url: "/devices/", icon: "material-symbols:devices", pageKey: "devices" },
+	Places: { name: "足迹", url: "/places/", icon: "material-symbols:location-on", pageKey: "places" },
+	Projects: { name: "项目", url: "/projects/", icon: "material-symbols:work", pageKey: "projects" },
+	Skills: { name: "技能", url: "/skills/", icon: "material-symbols:psychology", pageKey: "skills" },
+	Booknav: { name: "书签导航", url: "/booknav/", icon: "material-symbols:bookmarks", pageKey: "booknav" },
+	Sponsor: { name: "打赏", url: "/sponsor/", icon: "material-symbols:favorite", pageKey: "sponsor" },
+	About: { name: "关于我", url: "/about/", icon: "material-symbols:person", pageKey: "about" },
+	Admin: { name: "后台管理", url: "/admin/", icon: "material-symbols:lock", external: false },
+};
 
-	// 主页
-	links.push(LinkPresets.Home);
-
-	// 文章及其子菜单
-	links.push({
+const links: NavBarLink[] = [
+	LinkPresets.Home,
+	LinkPresets.Collections,
+	{
 		name: "文章",
 		url: "#",
-		icon: "material-symbols:article",
-		children: [
-			// 归档
-			LinkPresets.Archive,
-
-			// 分类
-			LinkPresets.Categories,
-
-			// 标签
-			LinkPresets.Tags,
-
-			// 系列
-			LinkPresets.Series,
-		],
-	});
-
-	//社交及其子菜单
-	links.push({
+		icon: "material-symbols:article-rounded",
+		children: [LinkPresets.PostList, LinkPresets.Archive, LinkPresets.Graph],
+	},
+	{
 		name: "社交",
 		url: "#",
-		icon: "material-symbols:group",
-		children: [
-			// 友链
-			LinkPresets.Friends,
-		],
-	});
-
-	// 我的及其子菜单
-	links.push({
+		icon: "material-symbols:group-rounded",
+		children: [LinkPresets.Friends, LinkPresets.Bilibili, LinkPresets.Music],
+	},
+	{
 		name: "动态",
 		url: "#",
-		icon: "material-symbols:bolt-outline",
-		children: [
-			// 朋友圈（友链 RSS 聚合）
-			LinkPresets.Moments,
-
-			// 说说
-			LinkPresets.Diary,
-
-			// 动态
-			LinkPresets.Dynamic,
-		],
-	});
-
-	// 我的及其子菜单
-	links.push({
-		name: "我的",
+		icon: "material-symbols:bolt-rounded",
+		children: [LinkPresets.Moments, LinkPresets.Diary, LinkPresets.Dynamic],
+	},
+	{
+		name: "关于",
 		url: "#",
-		icon: "material-symbols:person",
-		children: [
-			// 相册
-			LinkPresets.Gallery,
-
-			// 哔哩哔哩追番
-			LinkPresets.Bilibili,
-
-			// 书签导航
-			LinkPresets.Booknav,
-
-			// 番组计划
-			LinkPresets.Bangumi,
-
-			// 设备
-			LinkPresets.Devices,
-
-			// 音乐
-			LinkPresets.Music,
-
-			// 足迹
-			LinkPresets.Places,
-			// VNDB
-			LinkPresets.VNDB,
-
-			// MyAnimeList
-			LinkPresets.MAL,
-
-			// 后台管理入口（/admin/ 由 admin 后台构建产物提供）
-			LinkPresets.Admin,
-		],
-	});
-
-	// 关于及其子菜单
-	links.push({
-		name: "更多",
-		url: "/content/",
-		icon: "material-symbols:info",
-		children: [
-			// 打赏
-			LinkPresets.Sponsor,
-
-			// 关于页面
-			LinkPresets.About,
-		],
-	});
-
-	// 关于及其子菜单
-	links.push({
+		icon: "material-symbols:person-rounded",
+		children: [LinkPresets.Gallery, LinkPresets.Devices, LinkPresets.Places],
+	},
+	{
 		name: "其他",
-		url: "/other/",
-		icon: "material-symbols:more-horiz",
-		children: [
-			// 项目
-			LinkPresets.Projects,
-
-			// 时间线
-			LinkPresets.Timeline,
-
-			// 技能
-			LinkPresets.Skills,
-
-			{
-				name: "站点统计",
-				url: "/analytics/",
-				icon: "material-symbols:monitoring-rounded",
-			},
-		],
-	});
-
-	// 自定义导航栏链接
-	// TODO: 把这里换成你自己的社交账号；不需要可以整段删除
-	links.push({
-		name: "链接",
 		url: "#",
-		icon: "material-symbols:link",
-		// 子菜单
-		children: [
-			{
-				name: "GitHub",
-				url: "https://github.com/your-github-username",
-				external: true,
-				icon: "fa7-brands:github",
-			},
-		],
-	});
+		icon: "material-symbols:more-horiz-rounded",
+		children: [LinkPresets.Projects, LinkPresets.Skills, LinkPresets.Booknav, LinkPresets.Sponsor, LinkPresets.About],
+	},
+];
 
-	// 自定义导航栏链接示例2：带子菜单（混用预设链接）
-	// links.push({
-	// 	name: "链接",
-	// 	url: "/links/",
-	// 	icon: "material-symbols:link",
-
-	// 	// 子菜单
-	// 	children: [
-	// 		{
-	// 			name: "GitHub",
-	// 			url: "https://github.com/your-github-username",
-	// 			external: true,
-	// 			icon: "fa7-brands:github",
-	// 		},
-	// 		{
-	// 			name: "Bilibili",
-	// 			url: "https://space.bilibili.com/your-uid",
-	// 			external: true,
-	// 			icon: "fa7-brands:bilibili",
-	// 		},
-	// 		LinkPreset.Friends,
-	// 	],
-	// });
-
-	// 仅返回链接，其它导航搜索相关配置在模块顶层常量中独立导出
-
-	return { links } as NavBarConfig;
-};
-
-// 导航搜索配置
-export const navBarSearchConfig: NavBarSearchConfig = {
-	method: NavBarSearchMethod.PageFind,
-};
-
-// ============================================================================
-// 链接预设 - 可自由自定义导航栏链接的名称、图标和URL
-// Link Presets - Allows free customization of the name, icon, and URL of navigation bar links
-// ============================================================================
-export const LinkPresets: Record<string, NavBarLink> = {
-	Home: {
-		name: "主页",
-		url: "/",
-		icon: "material-symbols:home",
-	},
-	Archive: {
-		name: "归档",
-		url: "/archive/",
-		icon: "material-symbols:archive",
-	},
-	Categories: {
-		name: "分类",
-		url: "/categories/",
-		icon: "material-symbols:folder-open-rounded",
-	},
-	Tags: {
-		name: "标签",
-		url: "/tags/",
-		icon: "material-symbols:label",
-	},
-	Series: {
-		name: "系列",
-		url: "/series/",
-		icon: "material-symbols:layers",
-	},
-	Friends: {
-		name: "友链",
-		url: "/friends/",
-		icon: "material-symbols:link-2-rounded",
-		pageKey: "friends",
-	},
-	Dynamic: {
-		name: "动态",
-		url: "/dynamic/",
-		icon: "material-symbols:forum-rounded",
-		pageKey: "dynamic",
-	},
-	Gallery: {
-		name: "相册",
-		url: "/gallery/",
-		icon: "material-symbols:photo-library",
-		pageKey: "gallery",
-	},
-	Booknav: {
-		name: "书签导航",
-		url: "/booknav/",
-		icon: "material-symbols:bookmarks",
-		pageKey: "booknav",
-	},
-	Bilibili: {
-		name: "哔哩哔哩",
-		url: "/bilibili/",
-		icon: "fa7-brands:bilibili",
-		pageKey: "bilibili",
-	},
-	Bangumi: {
-		name: "番组计划",
-		url: "/bangumi/",
-		icon: "material-symbols:movie",
-		pageKey: "bangumi",
-	},
-	VNDB: {
-		name: "VNDB",
-		url: "/vndb/",
-		icon: "material-symbols:chrome-reader-mode-rounded",
-		pageKey: "vndb",
-	},
-	MAL: {
-		name: "AnimeList",
-		url: "/myanimelist/",
-		icon: "material-symbols:menu-book",
-		pageKey: "mal",
-	},
-	Devices: {
-		name: "设备",
-		url: "/devices/",
-		icon: "material-symbols:devices",
-	},
-	Projects: {
-		name: "项目",
-		url: "/projects/",
-		icon: "material-symbols:work",
-	},
-	Skills: {
-		name: "技能",
-		url: "/skills/",
-		icon: "material-symbols:psychology",
-	},
-	Timeline: {
-		name: "时间线",
-		url: "/timeline/",
-		icon: "material-symbols:timeline",
-	},
-	Music: {
-		name: "音乐",
-		url: "/music/",
-		icon: "material-symbols:music-note-rounded",
-		pageKey: "music",
-	},
-	Places: {
-		name: "足迹",
-		url: "/places/",
-		icon: "material-symbols:location-on",
-		pageKey: "places",
-	},
-	Moments: {
-		name: "朋友圈",
-		url: "/moments/",
-		icon: "material-symbols:rss-feed-rounded",
-	},
-	Diary: {
-		name: "说说",
-		url: "/moments/diary/",
-		icon: "mdi:wechat",
-	},
-	Admin: {
-		name: "后台管理",
-		url: "/admin/",
-		icon: "material-symbols:lock",
-	},
-	Anime: {
-		name: "追番",
-		url: "/anime/",
-		icon: "material-symbols:live-tv",
-		pageKey: "anime",
-	},
-	Sponsor: {
-		name: "打赏",
-		url: "/sponsor/",
-		icon: "material-symbols:favorite",
-		pageKey: "sponsor",
-	},
-	About: {
-		name: "关于我",
-		url: "/about/",
-		icon: "material-symbols:person",
-	},
-};
-
-export const navBarConfig: NavBarConfig = getDynamicNavBarConfig();
+export const navBarConfig: NavBarConfig = { links };
+export const navBarSearchConfig = { method: 0 };

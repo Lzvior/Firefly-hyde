@@ -35,6 +35,7 @@ import {
 	imageHostingApi,
 	PROVIDER_OPTIONS,
 } from "@/api/imageHosting";
+import { type ContentSource, contentStorageApi, type PublishMode } from "@/api/contentStorage";
 import { type SiteFlags, flagsApi } from "@/api/flags";
 import { AdminPhotoProvider } from "@/components/AdminPhotoProvider";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -690,6 +691,27 @@ function ImageManageTab() {
 	);
 }
 
+function ContentStorageTab() {
+	const { data, isLoading, refetch } = useQuery({ queryKey: ["content-storage"], queryFn: contentStorageApi.get });
+	const save = useMutation({ mutationFn: contentStorageApi.set, onSuccess: () => { Toast.success("内容存储设置已保存"); void refetch(); }, onError: (error: Error) => Toast.error(error.message) });
+	const [source, setSource] = useState<ContentSource>("server");
+	const [publishMode, setPublishMode] = useState<PublishMode>("rebuild");
+	useEffect(() => { if (data?.config) { setSource(data.config.source); setPublishMode(data.config.publishMode); } }, [data]);
+	if (isLoading) return <Spin />;
+	const importBackup = async (file: File) => {
+		try { const payload = JSON.parse(await file.text()); await contentStorageApi.import(payload); Toast.success("备份已导入"); }
+		catch (error) { Toast.error(error instanceof Error ? error.message : "导入失败"); }
+	};
+	return <div style={{ maxWidth: 680, paddingTop: 16 }}>
+		<Banner type="info" description="内容源和发布方式保存在服务器后台。切换前请先导出备份；服务器实时模式适合日常 Markdown 内容，涉及构建的 MDX 或主题设置仍会走重建。" />
+		<div style={{ display: "grid", gap: 16, marginTop: 16 }}>
+			<label>内容存储位置<select value={source} onChange={(event) => setSource(event.target.value as ContentSource)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="server">服务器</option><option value="github">GitHub（Lzvior/Firefly-hyde）</option></select></label>
+			<label>服务器发布方式<select value={publishMode} disabled={source !== "server"} onChange={(event) => setPublishMode(event.target.value as PublishMode)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="rebuild">自动重建后上线</option><option value="realtime">实时发布</option></select></label>
+			<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Button theme="solid" onClick={() => save.mutate({ source, publishMode })} loading={save.isPending}>保存设置</Button><Button onClick={() => window.open(contentStorageApi.exportUrl, "_blank")}>导出全部内容</Button><label><Button htmlType="button">导入备份</Button><input type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void importBackup(file); event.currentTarget.value = ""; }} /></label></div>
+		</div>
+	</div>;
+}
+
 export function SettingsPage() {
 	const { pageStyle, stickyStyle } = usePageShell();
 
@@ -702,7 +724,10 @@ export function SettingsPage() {
 				</Title>
 			</div>
 
-			<Tabs className="admin-scroll-tabs" type="line" defaultActiveKey="image-hosting">
+			<Tabs className="admin-scroll-tabs" type="line" defaultActiveKey="content-storage">
+				<TabPane tab="内容存储与发布" itemKey="content-storage">
+					<ContentStorageTab />
+				</TabPane>
 				<TabPane tab="图床配置" itemKey="image-hosting">
 					<div style={{ paddingTop: 16 }}>
 						<ImageHostingTab />

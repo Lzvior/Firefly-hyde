@@ -1,0 +1,11 @@
+import { apiClient } from "./client";
+
+export type ContentSource = "github" | "server";
+export type PublishMode = "realtime" | "rebuild";
+export interface ContentStorageConfig { source: ContentSource; publishMode: PublishMode; version: number; updatedAt: string | null; }
+export const contentStorageApi = {
+	get: () => apiClient.get<{ config: ContentStorageConfig }>("/api/content-storage"),
+	set: (config: Pick<ContentStorageConfig, "source" | "publishMode">) => apiClient.post<{ ok: true; config: ContentStorageConfig }>("/api/content-storage", config),
+	exportUrl: "/api/content-backup",
+	import: (data: unknown) => apiClient.post<{ ok: true; keys: string[] }>("/api/content-backup", data),
+};
