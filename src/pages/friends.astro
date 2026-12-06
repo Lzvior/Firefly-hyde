@@ -29,6 +29,7 @@ import {
 	remediationSeconds,
 } from "@/utils/friend-remediation";
 import { normalizeFriendUrl } from "@/utils/friend-url";
+import { url } from "@/utils/url-utils";
 import {
 	buildFriendUpdateMap,
 	fetchRemoteFriends,
@@ -107,10 +108,13 @@ for (const entry of feed.items) {
 const rssDateLabel = (date: Date) =>
 	date.toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
 
-// 远程友链：由 /api/friends 在运行时下发，构建期同样抓一次 RSS，
-// 这样动态插入的卡片才能像本地友链一样显示「最后更新」。
-// 接口不可用时降级为空列表：动态卡片回落到接口自带的记录更新时间。
-const remoteFriends = await fetchRemoteFriends(REMOTE_FRIENDS_API_URL);
+// 友链在后台切换内容源后由公开 API 提供；构建期预取 RSS，页面运行时继续从同一接口补充动态卡片。
+const managedFriendsApiUrl = REMOTE_FRIENDS_API_URL || (
+	!siteConfig.site_url.includes("your-domain.com")
+		? new URL(url("/api/public/friends"), siteConfig.site_url).href
+		: ""
+);
+const remoteFriends = await fetchRemoteFriends(managedFriendsApiUrl);
 const remoteFriendLinks = remoteFriends.map(remoteFriendToFriendLink);
 const remoteFeed = remoteFriends.length
 	? await loadFriendsFeed(remoteFriendLinks, {
@@ -1150,7 +1154,7 @@ const copyAllOnClick = `navigator.clipboard.writeText('站点名称：${escapedS
 
   {/* latencyResults：构建时延迟快照注入浏览器端，供动态卡片（远程 API 友链）渲染延迟徽章
       remoteFriendUpdates：构建期抓取的远程友链 RSS 最新文章时间，供动态卡片渲染「最后更新」 */}
-  <script is:inline define:vars={{ latencyResults: latencySnapshot.results, latencyProbeLocation: latencySnapshot.probeLocation, latencyStaleHours: FRIEND_LATENCY_STALE_HOURS, remoteFriendUpdates, remoteFriendsApiUrl: REMOTE_FRIENDS_API_URL }}>
+  <script is:inline define:vars={{ latencyResults: latencySnapshot.results, latencyProbeLocation: latencySnapshot.probeLocation, latencyStaleHours: FRIEND_LATENCY_STALE_HOURS, remoteFriendUpdates, remoteFriendsApiUrl: managedFriendsApiUrl }}>
     // 友链键归一化：主机名口径，与 src/utils/friend-url.ts 保持一致
     // （改动时需同步该文件，否则查表会落空）
     var normalizeFriendUrl = function(url) {

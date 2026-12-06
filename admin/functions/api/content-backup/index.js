@@ -115,6 +115,7 @@ export async function onRequestPost(context) {
 	const files = body.files;
 	const values = body.kv;
 	if (!Array.isArray(files) || !values || typeof values !== "object" || Array.isArray(values)) return json({ error: "备份内容结构无效" }, 400);
+	if (!["server", "github", "cnb"].includes(body.source)) return json({ error: "备份缺少有效的数据来源信息" }, 400);
 	if (files.length > MAX_FILES || Object.keys(values).some((key) => !isContentKey(key))) return json({ error: "备份文件数量或 KV 键不符合限制" }, 400);
 	let bytes = 0;
 	const normalized = [];
@@ -131,21 +132,28 @@ export async function onRequestPost(context) {
 	if (hasKvOnlySettings && !namespace) return json({ error: "KV 存储不可用，未导入任何内容" }, 503);
 	try {
 		const store = await getServerContentStore(context.env);
+		const incomingFiles = normalized.map((file) => {
+			if (store || !file.path.startsWith("kv/")) return file;
+			const key = file.path.slice(3).replace(/\.json$/, "");
+			const path = contentFilePath(key, false);
+			return path ? { ...file, path } : file;
+		});
+		if (new Set(incomingFiles.map((file) => file.path)).size !== incomingFiles.length) return json({ error: "备份文件映射后出现重复路径" }, 400);
+		const incoming = new Set(incomingFiles.map((file) => file.path));
 		if (store) {
-			await store.importAll(normalized);
+			await store.importAll(incomingFiles);
 		} else {
 			const remoteEnv = await getRemoteContentEnv(context.env);
 			const allowedExisting = await exportRepoFiles(remoteEnv);
-			const incoming = new Set(normalized.map((file) => file.path));
 			const message = "管理后台：导入完整内容备份";
 			const applyImport = async (repo) => {
 				for (const file of allowedExisting) if (!incoming.has(file.path)) repo.delete(file.path);
-				for (const file of normalized) repo.write(file.path, Buffer.from(file.base64, "base64"));
+				for (const file of incomingFiles) repo.write(file.path, Buffer.from(file.base64, "base64"));
 			};
 			await commitSource(context.env, message, applyImport, (sourceEnv) => commitAndPush(sourceEnv, message, applyImport));
 		}
 		const importedKeys = [];
-		const filePaths = new Set(normalized.map((file) => file.path));
+		const filePaths = new Set(incomingFiles.map((file) => file.path));
 		const contentValues = {};
 		for (const [key, value] of Object.entries(values)) {
 			const keyPath = contentFilePath(key, Boolean(store));

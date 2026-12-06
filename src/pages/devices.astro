@@ -2,7 +2,7 @@
 import DeviceCard from "@components/features/devices/DeviceCard.astro";
 
 import { siteConfig } from "../config/siteConfig";
-import { devicesData } from "../data/devices";
+import { devicesData, type DeviceCategory } from "../data/devices";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
@@ -15,7 +15,17 @@ if (!siteConfig.pages.devices) {
 }
 
 // 设备数据
-const devices = devicesData;
+const devices = await (async () => {
+	if (import.meta.env.DEV || siteConfig.site_url.includes("your-domain.com")) return devicesData;
+	try {
+		const response = await fetch(new URL("/api/public/devices", siteConfig.site_url), { signal: AbortSignal.timeout(3000) });
+		if (!response.ok) return devicesData;
+		const payload = (await response.json()) as { devices?: DeviceCategory };
+		return payload.devices && Object.keys(payload.devices).length ? payload.devices : devicesData;
+	} catch {
+		return devicesData;
+	}
+})();
 const brands = Object.keys(devices);
 // 所有分类都没有设备时，页面显示空状态
 const hasNoDevices = brands.every(

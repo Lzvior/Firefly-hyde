@@ -126,6 +126,10 @@ const statusFilters = PROJECT_STATUS_KEYS.map((key) => {
 		</div>
 	</section>
 
+	<script>
+		import "./managed-projects";
+	</script>
+
 	<script slot="head" is:inline>
 		if (!customElements.get("project-filter")) {
 			class ProjectFilter extends HTMLElement {

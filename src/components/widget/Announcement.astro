@@ -5,6 +5,7 @@ import { announcementConfig } from "@/config/announcementConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { WidgetComponentConfig } from "@/types/config";
+import { url } from "@/utils/url-utils";
 
 const config = announcementConfig;
 const links = config.links ?? (config.link ? [config.link] : []);
@@ -27,15 +28,13 @@ const showTitle = widgetConfig?.showTitle !== false;
   class={className}
   style={style}
 >
-  <div>
-    <!-- 公告栏内容 -->
-    <div class="text-neutral-600 dark:text-neutral-300 leading-relaxed mb-3 whitespace-pre-line">
-      {config.content}
-    </div>
+  <div data-announcement-runtime>
+    <!-- 公告栏内容：先渲染构建配置，运行时有后台公告时再覆盖 -->
+    <div data-announcement-text class="text-neutral-600 dark:text-neutral-300 leading-relaxed mb-3 whitespace-pre-line">{config.content}</div>
 
     <!-- 可选链接和关闭按钮 -->
     <div class="flex items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
+      <div data-announcement-links class="flex flex-wrap items-center gap-2">
         {
           links.map(
             (link) =>
@@ -56,6 +55,7 @@ const showTitle = widgetConfig?.showTitle !== false;
       {
         config.closable && (
           <button
+            data-announcement-close
             class="btn-regular rounded-lg h-8 w-8 text-sm hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
             onclick="this.closest('widget-layout').style.display='none'"
             aria-label={i18n(I18nKey.announcementClose)}
@@ -66,4 +66,32 @@ const showTitle = widgetConfig?.showTitle !== false;
       }
     </div>
   </div>
+  <script is:inline define:vars={{ apiUrl: url("/api/public/announcements") }}>
+    fetch(apiUrl, { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        const items = Array.isArray(payload?.announcements) ? payload.announcements : [];
+        if (!items.length) return;
+        const item = items.slice().sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0];
+        const root = document.querySelector("[data-announcement-runtime]");
+        if (!root || !item) return;
+        const text = root.querySelector("[data-announcement-text]");
+        if (text) text.textContent = String(item.content || "");
+        const links = root.querySelector("[data-announcement-links]");
+        links?.replaceChildren();
+        if (links && item.link?.enable !== false && item.link?.url) {
+          const anchor = document.createElement("a");
+          anchor.className = "btn-regular rounded-lg px-3 py-1.5 text-sm font-medium active:scale-95 transition-transform";
+          const target = new URL(String(item.link.url), location.href);
+          if (target.protocol !== "http:" && target.protocol !== "https:") return;
+          anchor.href = target.href;
+          anchor.textContent = String(item.link.text || item.title || "查看");
+          if (item.link.external) { anchor.target = "_blank"; anchor.rel = "noopener noreferrer"; }
+          links.append(anchor);
+        }
+        const close = root.querySelector("[data-announcement-close]");
+        if (close) close.hidden = item.closable === false;
+      })
+      .catch(() => {});
+  </script>
 </WidgetLayout>

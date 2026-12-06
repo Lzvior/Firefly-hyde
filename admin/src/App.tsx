@@ -10,6 +10,7 @@ import { AnnouncementsPage } from "@/pages/AnnouncementsPage";
 import { BuildsPage } from "@/pages/BuildsPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { DataPage } from "@/pages/DataPage";
+import { DynamicPage } from "@/pages/DynamicPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MomentsPage } from "@/pages/MomentsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -55,6 +56,7 @@ export default function App() {
 								<Route path="posts/new" element={<PostEditorPage />} />
 								<Route path="posts/edit" element={<PostEditorPage />} />
 								<Route path="moments" element={<MomentsPage />} />
+								<Route path="dynamic" element={<DynamicPage />} />
 								<Route path="places" element={<PlacesPage />} />
 								<Route path="announcements" element={<AnnouncementsPage />} />
 								<Route path="quotes" element={<QuotesPage />} />

@@ -22,9 +22,7 @@ const itemsPerPage = Math.max(1, dynamicConfig.itemsPerPage ?? 10);
 const showInlineComments = Boolean(
 	dynamicConfig.showComment !== false && isCommentAvailable(commentConfig),
 );
-const dataUrl = dynamicConfig.apiUrl?.startsWith("http")
-	? dynamicConfig.apiUrl
-	: url(dynamicConfig.apiUrl || "/api/dynamic.json");
+const dataUrl = url("/api/public/dynamic");
 const memos = dynamicConfig.memos;
 ---
 
