@@ -76,8 +76,15 @@ function SpecTabPanel({ name }: { name: SpecName }) {
 				content ?? "",
 				`页面: 更新 ${SPEC_LABELS[name]}`,
 			),
-		onSuccess: () => {
-			Toast.success("已提交，构建约 3-5 分钟后生效");
+		onSuccess: (result) => {
+			const serverNotice = result.branch !== "server"
+				? null
+				: result.publishStatus === "queued"
+					? "服务器已保存，发布钩子已收到重建请求"
+					: result.publishStatus === "manual-deploy-required"
+						? "已保存到服务器目录，尚未发布静态网站"
+						: "服务器页面内容已更新，静态页面需要重建发布";
+			Toast.success(serverNotice ?? "已提交，构建约 3-5 分钟后生效");
 			if (content !== null) setBaseline(content);
 			queryClient.invalidateQueries({ queryKey: ["builds"] });
 		},

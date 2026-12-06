@@ -6,50 +6,62 @@ import { getPostUrlBySlug, getTagUrl } from "@/utils/url-utils";
 const categories = await getCategoryList();
 const tags = await getTagList();
 const posts = await getSortedPostsList();
+const rowHeight = 38;
+const graphHeight = Math.max(620, posts.length * rowHeight + 60);
+const yFor = (index: number, total: number) => total <= 1 ? graphHeight / 2 : 30 + index * (graphHeight - 60) / (total - 1);
+const categoryNodes = categories.map((item, index) => ({ id: `c${index}`, kind: "category", label: item.name, count: item.count, href: item.url, x: 150, y: yFor(index, categories.length) }));
+const tagNodes = tags.map((item, index) => ({ id: `t${index}`, kind: "tag", label: item.name, count: item.count, href: getTagUrl(item.name), x: 480, y: yFor(index, tags.length) }));
+const postNodes = posts.map((item, index) => ({ id: `p${index}`, kind: "post", label: item.data.title, count: 1, href: getPostUrlBySlug(item.id), x: 830, y: 30 + index * rowHeight, category: item.data.category || "", tags: item.data.tags || [] }));
+const categoryId = new Map(categoryNodes.map((item) => [item.label, item.id]));
+const tagId = new Map(tagNodes.map((item) => [item.label, item.id]));
+const edges = postNodes.flatMap((post) => [
+	...(categoryId.has(post.category) ? [{ from: categoryId.get(post.category)!, to: post.id }] : []),
+	...post.tags.slice(0, 4).flatMap((tag) => tagId.has(tag) ? [{ from: tagId.get(tag)!, to: post.id }] : []),
+]);
+const nodes = [...categoryNodes, ...tagNodes, ...postNodes];
 ---
 <MainGridLayout title="图谱" description="分类、标签与文章关系图谱">
-	<section class="card-base px-6 py-7 md:px-9" data-reference-graph>
-		<header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-			<div>
-				<p class="text-xs uppercase tracking-[0.2em] text-(--primary)">Knowledge Graph</p>
-				<h1 class="mt-2 text-3xl font-bold">图谱</h1>
-				<p class="mt-2 text-sm text-50">用分类和标签快速找到相关文档。</p>
-			</div>
-			<input data-graph-query class="rounded-full border border-black/10 bg-transparent px-4 py-2 text-sm outline-none focus:border-(--primary) dark:border-white/10" placeholder="筛选节点" aria-label="筛选图谱节点" />
+	<section class="card-base overflow-hidden rounded-(--radius-large) p-5 md:p-7" data-knowledge-graph>
+		<header class="mb-5 flex flex-wrap items-end justify-between gap-4">
+			<div><p class="text-xs font-semibold uppercase tracking-[0.2em] text-(--primary)">Knowledge Graph</p><h2 class="mt-2 text-2xl font-bold">文章关系图谱</h2><p class="mt-2 text-sm text-50">分类、标签与文章之间的关联</p></div>
+			<input data-graph-query class="w-full rounded-full border border-black/10 bg-transparent px-4 py-2 text-sm outline-none focus:border-(--primary) sm:w-64 dark:border-white/10" placeholder="筛选分类、标签或文章" aria-label="筛选图谱节点" />
 		</header>
-		<div class="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-			<div class="grid content-start gap-4">
-				<div class="rounded-2xl border border-black/8 p-4 dark:border-white/10">
-					<h2 class="mb-3 text-sm font-semibold">分类 · {categories.length}</h2>
-					<div class="flex flex-wrap gap-2">
-						{categories.map((category) => <a data-graph-node data-graph-text={category.name} href={category.url} class="rounded-full bg-(--primary)/10 px-3 py-1.5 text-sm transition hover:bg-(--primary)/20">{category.name} <span class="text-xs opacity-60">{category.count}</span></a>)}
-					</div>
-				</div>
-				<div class="rounded-2xl border border-black/8 p-4 dark:border-white/10">
-					<h2 class="mb-3 text-sm font-semibold">标签 · {tags.length}</h2>
-					<div class="flex flex-wrap gap-2">
-						{tags.map((tag) => <a data-graph-node data-graph-text={tag.name} href={getTagUrl(tag.name)} class="rounded-full border border-(--primary)/25 px-3 py-1.5 text-sm transition hover:bg-(--primary)/10">#{tag.name} <span class="text-xs opacity-60">{tag.count}</span></a>)}
-					</div>
-				</div>
-			</div>
-			<div class="rounded-2xl border border-black/8 p-4 dark:border-white/10">
-				<h2 class="mb-3 text-sm font-semibold">文档节点 · {posts.length}</h2>
-				<div class="grid max-h-[32rem] gap-2 overflow-auto">
-					{posts.map((post) => <a data-graph-node data-graph-text={post.data.title} href={getPostUrlBySlug(post.id)} class="rounded-xl px-3 py-2 text-sm transition hover:bg-(--primary)/10 hover:text-(--primary)">{post.data.title}</a>)}
-				</div>
-			</div>
+		<div class="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-50" aria-label="图例"><span><i class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-(--primary)"></i>分类</span><span><i class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-emerald-500"></i>标签</span><span><i class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-amber-500"></i>文章</span></div>
+		<div class="max-h-[72vh] overflow-auto rounded-2xl border border-black/8 bg-black/[0.015] dark:border-white/10 dark:bg-white/[0.02]">
+			<svg class="block min-w-[760px] w-full" viewBox={`0 0 1000 ${graphHeight}`} role="img" aria-label="博客分类、标签和文章关系图">
+				{nodes.length === 0 && <text x="500" y={graphHeight / 2} text-anchor="middle" font-size="15" fill="currentColor" opacity="0.55">当前没有分类、标签或文章数据</text>}
+				{edges.map((edge) => {
+					const from = nodes.find((node) => node.id === edge.from)!;
+					const to = nodes.find((node) => node.id === edge.to)!;
+					return <line data-graph-edge data-from={edge.from} data-to={edge.to} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="currentColor" stroke-opacity="0.12" stroke-width="1" />;
+				})}
+				{nodes.map((node) => <a href={node.href} data-graph-node data-graph-text={node.label.toLocaleLowerCase()} data-node-id={node.id} aria-label={`${node.label}，${node.count} 篇`}>
+					<title>{node.label} · {node.count}</title><circle cx={node.x} cy={node.y} r={node.kind === "post" ? 5 : Math.min(12, 7 + Math.sqrt(node.count))} fill={node.kind === "category" ? "var(--primary)" : node.kind === "tag" ? "#10b981" : "#f59e0b"} stroke="var(--card-bg)" stroke-width="3" />
+					<text x={node.x + 14} y={node.y + 4} class="fill-current text-[12px]" font-size="12">{node.label.length > 25 ? `${node.label.slice(0, 24)}…` : node.label}</text>
+				</a>)}
+			</svg>
 		</div>
 	</section>
 </MainGridLayout>
 <script>
-	const root = document.querySelector("[data-reference-graph]");
+	const root = document.querySelector<HTMLElement>("[data-knowledge-graph]");
 	const input = root?.querySelector<HTMLInputElement>("[data-graph-query]");
-	const nodes = root ? Array.from(root.querySelectorAll("[data-graph-node]")) : [];
+	const nodes = root ? Array.from(root.querySelectorAll<SVGElement>("[data-graph-node]")) : [];
+	const edges = root ? Array.from(root.querySelectorAll<SVGLineElement>("[data-graph-edge]")) : [];
 	input?.addEventListener("input", () => {
 		const query = input.value.trim().toLocaleLowerCase();
-		nodes.forEach((node) => {
-			const text = node.getAttribute("data-graph-text")?.toLocaleLowerCase() || "";
-			node.toggleAttribute("hidden", !!query && !text.includes(query));
-		});
+		const visible = new Set<string>();
+		for (const node of nodes) {
+			const match = !query || (node.dataset.graphText || "").includes(query);
+			node.toggleAttribute("hidden", !match);
+			if (match && node.dataset.nodeId) visible.add(node.dataset.nodeId);
+		}
+		for (const edge of edges) edge.toggleAttribute("hidden", !visible.has(edge.dataset.from || "") || !visible.has(edge.dataset.to || ""));
 	});
 </script>
+<style>
+	[data-graph-node] { cursor: pointer; }
+	[data-graph-node] text { fill: currentColor; }
+	[data-graph-node]:hover circle { stroke: var(--primary); stroke-width: 5; }
+	[hidden] { display: none; }
+</style>

@@ -77,9 +77,15 @@ const description =
 
             {/* 分类锚点导航 */}
             <div class="flex flex-wrap gap-2 mb-6">
+              <button
+                data-target="__all__"
+                aria-pressed="true"
+                class="category-pill px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-200 inline-flex items-center"
+              >全部<span class="pill-count">{totalCount}</span></button>
               {resolvedGroups.map((group) => (
                 <button
                   data-target={group.id}
+                  aria-pressed="false"
                   class="category-pill px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-200 inline-flex items-center"
                 >
                   {group.icon && (
@@ -207,6 +213,7 @@ const description =
           this.handleClick = this.handleClick.bind(this);
           this.handleInput = this.handleInput.bind(this);
           this.handleIconError = this.handleIconError.bind(this);
+          this.activeGroup = null;
         }
 
         connectedCallback() {
@@ -243,48 +250,43 @@ const description =
           wrapper.innerHTML = `<span class="booknav-letter">${letter}</span>`;
         }
 
-        // 点击分类胶囊平滑滚动到对应分组
+        // 点击分类胶囊筛选书签分组；重复点击恢复全部
         handleClick(e) {
           const button = e.target.closest("button[data-target]");
           if (!button) return;
-
-          const section = this.querySelector(
-            `[data-group-id="${button.dataset.target}"]`,
-          );
-          if (section) {
-            section.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
+          const target = button.dataset.target;
+          this.activeGroup = target === "__all__" || this.activeGroup === target ? null : target;
+          this.querySelectorAll("button[data-target]").forEach((item) => {
+            item.setAttribute("aria-pressed", String(item.dataset.target === (this.activeGroup || "__all__")));
+          });
+          this.applyFilters();
         }
 
-        // 按标题/描述/域名过滤书签，并隐藏变空的分组
+        // 按选中分组和标题/描述/域名过滤，仅作用于本站书签列表
         applyFilters() {
           const input = this.querySelector("[data-search]");
           const query = (input?.value || "").toLowerCase().trim();
           const sections = this.querySelectorAll("[data-group-id]");
-
           let hasVisible = false;
 
           sections.forEach((section) => {
             const cards = section.querySelectorAll(".booknav-card");
             let groupVisible = 0;
-
+            const groupMatches = !this.activeGroup || section.dataset.groupId === this.activeGroup;
             cards.forEach((card) => {
-              const match =
-                !query ||
+              const matchesQuery = !query ||
                 (card.dataset.title || "").includes(query) ||
                 (card.dataset.desc || "").includes(query) ||
                 (card.dataset.domain || "").includes(query);
-
+              const match = groupMatches && matchesQuery;
+              card.style.display = match ? "" : "none";
               if (match) {
-                card.style.display = "";
                 card.classList.add("animate-fade-in-up");
                 groupVisible++;
               } else {
-                card.style.display = "none";
                 card.classList.remove("animate-fade-in-up");
               }
             });
-
             section.style.display = groupVisible > 0 ? "" : "none";
             if (groupVisible > 0) hasVisible = true;
           });

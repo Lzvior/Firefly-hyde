@@ -5,13 +5,14 @@
  *
  * 读走 CNB raw；写走 isomorphic-git（见 docs/admin-console-plan.md）。
  */
+import { commitSource, listSourceMarkdown, readSourceRaw } from "../../_shared/content-source.js";
 import { CnbError, getRaw, listMarkdownFiles } from "../../_shared/cnb.js";
 import {
 	extractExcerpt,
 	parsePost,
 	serializePost,
 } from "../../_shared/frontmatter.js";
-import { commitAndPush, GitOpError, writeRepoFile } from "../../_shared/git.js";
+import { commitAndPush, GitOpError } from "../../_shared/git.js";
 import { requireAuth } from "../../_shared/requireAuth.js";
 import {
 	badRequest,
@@ -42,11 +43,11 @@ export async function onRequestGet(context) {
 	if (auth instanceof Response) return auth;
 
 	try {
-		const absPaths = await listMarkdownFiles(context.env, BLOG_DIR);
+		const absPaths = await listSourceMarkdown(context.env, BLOG_DIR, (remoteEnv) => listMarkdownFiles(remoteEnv, BLOG_DIR));
 
 		const items = await mapLimit(absPaths, FETCH_CONCURRENCY, async (absPath) => {
 			try {
-				const raw = await getRaw(context.env, absPath);
+				const raw = await readSourceRaw(context.env, absPath, (remoteEnv) => getRaw(remoteEnv, absPath));
 				const { frontmatter, body } = parsePost(raw);
 				const relPath = absPath.startsWith(`${BLOG_DIR}/`)
 					? absPath.slice(BLOG_DIR.length + 1)
@@ -81,7 +82,7 @@ export async function onRequestGet(context) {
 		if (err instanceof CnbError) {
 			return errorResponse(err.status, err.message);
 		}
-		return errorResponse(500, "读取文章列表失败");
+		return errorResponse(err?.status || 500, err?.message || "读取文章列表失败");
 	}
 }
 
@@ -108,10 +109,10 @@ export async function onRequestPost(context) {
 
 	try {
 		// 先在读通道并行扫一遍草稿列表（有界并发，避免串行拉取超时）
-		const absPaths = await listMarkdownFiles(context.env, BLOG_DIR);
+		const absPaths = await listSourceMarkdown(context.env, BLOG_DIR, (remoteEnv) => listMarkdownFiles(remoteEnv, BLOG_DIR));
 		const draftResults = await mapLimit(absPaths, FETCH_CONCURRENCY, async (absPath) => {
 			try {
-				const raw = await getRaw(context.env, absPath);
+				const raw = await readSourceRaw(context.env, absPath, (remoteEnv) => getRaw(remoteEnv, absPath));
 				const { frontmatter } = parsePost(raw);
 				if (frontmatter.draft === true) {
 					const relPath = absPath.startsWith(`${BLOG_DIR}/`)
@@ -141,29 +142,21 @@ export async function onRequestPost(context) {
 		const message = `文章: 批量发布草稿 ${titles.join("、")}${more}`;
 
 		const published = [];
-		const result = await commitAndPush(context.env, message, async (dir) => {
-			// dir 为内存仓库门面（无工作树）：再读一遍并改写，保证与仓库内容一致
+		const applyDrafts = async (repo) => {
 			for (const meta of draftMetas) {
 				const absPath = `${BLOG_DIR}/${meta.path}`;
 				let raw;
-				try {
-					raw = await dir.read(absPath);
-				} catch {
-					continue;
-				}
-				if (raw == null) continue; // 文件已被并发删除，跳过
+				try { raw = await repo.read(absPath); } catch { continue; }
+				if (raw == null) continue;
 				const { frontmatter, body: postBody } = parsePost(raw);
 				if (frontmatter.draft !== true) continue;
 				frontmatter.draft = false;
-				const content = serializePost(frontmatter, postBody);
-				await writeRepoFile(dir, absPath, content);
+				repo.write(absPath, serializePost(frontmatter, postBody));
 				published.push({ path: meta.path, title: meta.title });
 			}
-			if (published.length === 0) {
-				// 工作树内已无草稿（并发被别人发了），避免空提交
-				throw new GitOpError(409, "工作树内未找到可发布的草稿，请刷新后重试");
-			}
-		});
+			if (published.length === 0) throw new GitOpError(409, "工作树内未找到可发布的草稿，请刷新后重试");
+		};
+		const result = await commitSource(context.env, message, applyDrafts, (remoteEnv) => commitAndPush(remoteEnv, message, applyDrafts));
 
 		return jsonResponse(
 			{
@@ -171,6 +164,8 @@ export async function onRequestPost(context) {
 				published,
 				commit: result.commitOid,
 				branch: result.branch,
+				publishMode: result.publishMode,
+				publishStatus: result.publishStatus,
 			},
 			{ cache: "no-store" },
 		);
@@ -181,7 +176,7 @@ export async function onRequestPost(context) {
 		if (err instanceof GitOpError) {
 			return errorResponse(err.status, err.message);
 		}
-		return errorResponse(500, err?.message || "批量发布草稿失败");
+		return errorResponse(err?.status || 500, err?.message || "批量发布草稿失败");
 	}
 }
 

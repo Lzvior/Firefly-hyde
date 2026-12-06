@@ -13,6 +13,8 @@
  * 单文件、零本地 import（同 index.js，避免 545）。此文件只读，不含 JWT/写逻辑。
  */
 
+import { createContentKV, getKVNamespace } from "../../_shared/content-source.js";
+
 const IDX_KEY = "moments_idx";
 
 function monthKey(month) {
@@ -21,12 +23,7 @@ function monthKey(month) {
 
 // 绑定变量名 FIREFLY_KV（控制台绑定，全局可见）
 function getKV(context) {
-	// 双平台 KV 探测：Cloudflare 经 context.env.FIREFLY_KV，EdgeOne 经全局变量 firefly_kv
-	const cfKv = context?.env?.FIREFLY_KV;
-	if (cfKv) return cfKv;
-	// biome-ignore lint/correctness/noUndeclaredVariables: firefly_kv 是 EdgeOne KV 绑定的全局变量
-	if (typeof firefly_kv !== "undefined" && firefly_kv) return firefly_kv;
-	return null;
+	return createContentKV(context.env, getKVNamespace(context.env));
 }
 
 async function readIdx(kv) {

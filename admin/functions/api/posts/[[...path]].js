@@ -15,6 +15,7 @@
  * 请求体（PUT）：{ frontmatter: object, body: string, commitMessage?: string, skipBuild?: boolean }
  * skipBuild=true 时给 commit message 加 [skip build] 前缀，配合 .cnb.yml 条件跳过博客构建（草稿）。
  */
+import { commitSource, readSourceRaw } from "../../_shared/content-source.js";
 import { CnbError, getRaw } from "../../_shared/cnb.js";
 import { serializePost, parsePost } from "../../_shared/frontmatter.js";
 import { commitAndPush, deleteRepoFile, GitOpError, writeRepoFile } from "../../_shared/git.js";
@@ -63,7 +64,7 @@ async function handleGet(context, rel) {
 	}
 	try {
 		const absPath = `${BLOG_DIR}/${rel}`;
-		const raw = await getRaw(context.env, absPath);
+		const raw = await readSourceRaw(context.env, absPath, (remoteEnv) => getRaw(remoteEnv, absPath));
 		const { frontmatter, body } = parsePost(raw);
 		return jsonResponse({ path: rel, frontmatter, body }, { cache: "no-store" });
 	} catch (err) {
@@ -99,15 +100,17 @@ async function handlePut(context, rel) {
 	const message = buildCommitMessage(body.commitMessage, body.skipBuild === true, `文章: 更新 ${rel}`);
 
 	try {
-		const result = await commitAndPush(context.env, message, async (dir) => {
-			await writeRepoFile(dir, absPath, content);
-		});
+		const result = await commitSource(context.env, message, async (repo) => {
+			await writeRepoFile(repo, absPath, content);
+		}, (remoteEnv) => commitAndPush(remoteEnv, message, async (repo) => {
+			await writeRepoFile(repo, absPath, content);
+		}));
 		return jsonResponse(
-			{ ok: true, path: rel, commit: result.commitOid, branch: result.branch },
+			{ ok: true, path: rel, commit: result.commitOid, branch: result.branch, publishMode: result.publishMode, publishStatus: result.publishStatus },
 			{ cache: "no-store" },
 		);
 	} catch (err) {
-		const status = err instanceof GitOpError ? err.status : 500;
+		const status = err instanceof GitOpError ? err.status : err?.status || 500;
 		return errorResponse(status, err?.message || "保存失败");
 	}
 }
@@ -118,15 +121,15 @@ async function handleDelete(context, rel) {
 	}
 	const absPath = `${BLOG_DIR}/${rel}`;
 	try {
-		const result = await commitAndPush(context.env, `文章: 删除 ${rel}`, async (dir) => {
-			await deleteRepoFile(dir, absPath);
-		});
+		const result = await commitSource(context.env, `文章: 删除 ${rel}`, async (repo) => repo.delete(absPath), (remoteEnv) => commitAndPush(remoteEnv, `文章: 删除 ${rel}`, async (repo) => {
+			await deleteRepoFile(repo, absPath);
+		}));
 		return jsonResponse(
-			{ ok: true, path: rel, commit: result.commitOid, branch: result.branch },
+			{ ok: true, path: rel, commit: result.commitOid, branch: result.branch, publishMode: result.publishMode, publishStatus: result.publishStatus },
 			{ cache: "no-store" },
 		);
 	} catch (err) {
-		const status = err instanceof GitOpError ? err.status : 500;
+		const status = err instanceof GitOpError ? err.status : err?.status || 500;
 		return errorResponse(status, err?.message || "删除失败");
 	}
 }

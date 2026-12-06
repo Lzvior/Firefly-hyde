@@ -1,7 +1,7 @@
 ---
-
 import { getEntry, render } from "astro:content";
 import Markdown from "@components/common/Markdown.astro";
+import ImageWrapper from "@components/common/ImageWrapper.astro";
 import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
@@ -17,7 +17,6 @@ if (!aboutPost) {
 }
 
 const { Content } = await render(aboutPost);
-
 const avatarUrl = await getAuthorAvatarUrl();
 const jsonLd = buildProfilePage({
 	site: siteConfig.site_url,
@@ -28,12 +27,23 @@ const jsonLd = buildProfilePage({
 });
 ---
 <MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
-    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    <div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
-        <div class="card-base z-10 px-9 py-6 relative w-full ">
-            <Markdown class="mt-2">
-                <Content />
-            </Markdown>
-        </div>
-    </div>
+	<script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+	<section class="card-base relative mb-5 overflow-hidden rounded-(--radius-large) px-6 py-7 md:px-9 md:py-8" aria-label="个人资料">
+		<div class="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
+			<ImageWrapper src={profileConfig.avatar || "/assets/images/avatar.webp"} alt={profileConfig.name || siteConfig.title} class="h-24 w-24 shrink-0 rounded-full object-cover ring-4 ring-(--primary)/15" basePath="" width={96} height={96} quality={88} usePicture={false} />
+			<div class="min-w-0 flex-1">
+				<p class="text-xs font-semibold uppercase tracking-[0.2em] text-(--primary)">About</p>
+				<h2 class="mt-2 text-2xl font-bold">{profileConfig.name || siteConfig.title}</h2>
+				{profileConfig.bio && <p class="mt-2 text-sm leading-7 text-50">{profileConfig.bio}</p>}
+				<div class="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+					{profileConfig.links.filter((item) => item.url).map((item) => <a class="rounded-full border border-(--line-divider) px-3 py-1.5 text-sm transition hover:border-(--primary) hover:text-(--primary)" href={item.url} target="_blank" rel="me noopener noreferrer">{item.name}</a>)}
+				</div>
+			</div>
+		</div>
+	</section>
+	<div class="card-base relative w-full rounded-(--radius-large) px-6 py-7 md:px-9">
+		<Markdown class="markdown-content">
+			<Content />
+		</Markdown>
+	</div>
 </MainGridLayout>

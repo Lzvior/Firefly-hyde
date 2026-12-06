@@ -90,6 +90,20 @@ sudo journalctl -u firefly-admin.service -n 50
 
 ---
 
+服务器后台的内容源可选「服务器」。该模式把内容写入独立目录，不会同步到 GitHub/CNB。生产环境建议在 `/etc/firefly-admin.env` 设置 `FIREFLY_CONTENT_DIR=/var/lib/firefly-admin/content`，并确保 `firefly-admin` 用户可写。首次切换或更换服务器时，用后台「导出全部内容 / 导入备份」迁移。
+
+服务器内容保存与博客前台发布分开：静态页面在重新构建并发布前仍显示旧产物。若选择「重建后上线」，可配置 `FIREFLY_BUILD_HOOK_URL` 指向受保护的部署钩子，并设置 `FIREFLY_BUILD_HOOK_TOKEN`。后台会 POST `{ message, head, changed }` JSON，并用 `Authorization: Bearer <token>` 鉴权；钩子需负责构建并原子发布新静态目录。未配置钩子时后台会提示需要手动发布。选择「实时 API」只会让后台 API 立即读到服务器文件；当前博客静态页面不会自动重新渲染。
+
+```ini
+FIREFLY_CONTENT_DIR=/var/lib/firefly-admin/content
+FIREFLY_BUILD_HOOK_URL=https://deploy.example.com/firefly
+FIREFLY_BUILD_HOOK_TOKEN=<随机密钥>
+```
+
+改完环境文件后重启 `firefly-admin.service`。
+
+---
+
 ## 3. 本地开发
 
 ```bash

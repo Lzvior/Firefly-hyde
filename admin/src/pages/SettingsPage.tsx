@@ -367,7 +367,7 @@ function SiteFlagsTab() {
 		<div style={{ maxWidth: 560 }}>
 			<Banner
 				type="info"
-				description="说说 / 公告 / 友链 / 设备 4 类动态数据采用「构建期快照 + 运行时 fetch 覆盖」模式。开启此开关后，这 4 类首屏不再使用构建期快照、仅靠运行时拉取（秒级新鲜、消除快照与实时不一致的闪烁，代价是这部分内容失去 SEO 索引）。关闭则保持现状。"
+				description="朋友圈与友链文章聚合使用构建期 RSS 抓取。抓取超时或失败时，关闭此开关会用仓库中的旧 RSS 快照填充时间线；开启后不再读取旧快照，线上建站时会尝试重新抓取，失败的站点将暂时没有文章卡片。切换在下次构建后生效，不影响说说、公告、友链资料或设备数据。"
 				style={{ marginBottom: 16 }}
 			/>
 
@@ -381,8 +381,8 @@ function SiteFlagsTab() {
 			>
 				<Form.Switch
 					field="snapshotDisabled"
-					label="禁用动态数据快照"
-					extraText="开启：4 类动态数据首屏空态 + 运行时 fetch 填充（消除闪烁，无 SEO）；关闭：快照 + 运行时覆盖（现状）。一言按日期种子静态化，不受此开关影响"
+					label="禁用朋友圈 RSS 快照回退"
+					extraText="开启：下次构建不使用旧 RSS 快照，站点抓取失败时暂时不显示该站文章；关闭：超时或抓取失败时显示上次构建保存的 RSS 条目。仅影响朋友圈文章聚合。"
 				/>
 				<div style={{ marginTop: 24 }}>
 					<Button
@@ -703,10 +703,10 @@ function ContentStorageTab() {
 		catch (error) { Toast.error(error instanceof Error ? error.message : "导入失败"); }
 	};
 	return <div style={{ maxWidth: 680, paddingTop: 16 }}>
-		<Banner type="info" description="内容源和发布方式保存在服务器后台。切换前请先导出备份；服务器实时模式适合日常 Markdown 内容，涉及构建的 MDX 或主题设置仍会走重建。" />
+		<Banner type="info" description="切换来源不会自动迁移数据，请先导出，再切换并导入。服务器内容存于 FIREFLY_CONTENT_DIR；GitHub/CNB 内容写入所选仓库。独立 Node 后台支持服务器目录读写；静态站点当前没有服务器实时渲染，服务器内容保存后需重新构建并发布网站，自动重建需另行配置发布钩子。" />
 		<div style={{ display: "grid", gap: 16, marginTop: 16 }}>
-			<label>内容存储位置<select value={source} onChange={(event) => setSource(event.target.value as ContentSource)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="server">服务器</option><option value="github">GitHub（Lzvior/Firefly-hyde）</option></select></label>
-			<label>服务器发布方式<select value={publishMode} disabled={source !== "server"} onChange={(event) => setPublishMode(event.target.value as PublishMode)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="rebuild">自动重建后上线</option><option value="realtime">实时发布</option></select></label>
+			<label>内容存储位置<select value={source} onChange={(event) => setSource(event.target.value as ContentSource)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="server">服务器</option><option value="github">GitHub（Lzvior/Firefly-hyde）</option><option value="cnb">CNB 仓库</option></select></label>
+			<label>服务器发布方式<select value={publishMode} disabled={source !== "server"} onChange={(event) => setPublishMode(event.target.value as PublishMode)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="rebuild">重建后上线（需配置发布钩子）</option><option value="realtime">实时 API（仅用于动态接口）</option></select></label>
 			<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Button theme="solid" onClick={() => save.mutate({ source, publishMode })} loading={save.isPending}>保存设置</Button><Button onClick={() => window.open(contentStorageApi.exportUrl, "_blank")}>导出全部内容</Button><label><Button htmlType="button">导入备份</Button><input type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void importBackup(file); event.currentTarget.value = ""; }} /></label></div>
 		</div>
 	</div>;
@@ -738,7 +738,7 @@ export function SettingsPage() {
 						<ImageManageTab />
 					</div>
 				</TabPane>
-				<TabPane tab="动态数据快照" itemKey="site-flags">
+				<TabPane tab="朋友圈 RSS 快照" itemKey="site-flags">
 					<div style={{ paddingTop: 16 }}>
 						<SiteFlagsTab />
 					</div>

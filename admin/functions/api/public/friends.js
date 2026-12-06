@@ -8,15 +8,12 @@
  * 单文件、零本地 import。只读，不含 JWT/写逻辑。
  */
 
+import { createContentKV, getKVNamespace } from "../../_shared/content-source.js";
+
 const DATA_KEY = "friends_all";
 
 function getKV(context) {
-	// 双平台 KV 探测：Cloudflare 经 context.env.FIREFLY_KV，EdgeOne 经全局变量 firefly_kv
-	const cfKv = context?.env?.FIREFLY_KV;
-	if (cfKv) return cfKv;
-	// biome-ignore lint/correctness/noUndeclaredVariables: firefly_kv 是 EdgeOne KV 绑定的全局变量
-	if (typeof firefly_kv !== "undefined" && firefly_kv) return firefly_kv;
-	return null;
+	return createContentKV(context.env, getKVNamespace(context.env));
 }
 
 function corsHeaders(context) {

@@ -261,6 +261,15 @@
 	height: 44px;
 }
 
+/* 归档页收起态只保留时间 */
+.dynamic-island[data-di-page-kind="archive"] .di-compact__face--page { grid-template-columns: 1fr; }
+.dynamic-island[data-di-page-kind="archive"] .di-compact__page,
+.dynamic-island[data-di-page-kind="archive"] .di-pet { display: none; }
+.dynamic-island[data-di-page-kind="archive"] .di-compact__clock {
+	grid-column: 1;
+	justify-self: center;
+}
+
 /* 封面：占据唱歌脸的网格位，切歌时由控制器写 src；无封面回退唱歌脸 */
 .di-compact__cover {
 	display: none;

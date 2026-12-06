@@ -28,6 +28,8 @@ export interface SpecSaveResult {
 	name: SpecName;
 	commit: string;
 	branch: string;
+	publishMode?: "realtime" | "rebuild";
+	publishStatus?: "queued" | "manual-deploy-required" | "realtime-api" | "draft-saved" | "hook-failed";
 }
 
 export const specApi = {

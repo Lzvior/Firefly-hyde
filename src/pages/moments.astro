@@ -3,10 +3,11 @@ import { Icon } from "astro-icon/components";
 import { getEnabledFriends, siteConfig } from "@/config";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
-import { loadFriendsFeed } from "@/utils/friends-feed";
+import { getFriendsFeedSnapshotDisabled, loadFriendsFeed } from "@/utils/friends-feed";
 
 const friends = getEnabledFriends();
-const feed = await loadFriendsFeed(friends);
+const snapshotDisabled = await getFriendsFeedSnapshotDisabled();
+const feed = await loadFriendsFeed(friends, { snapshotDisabled });
 const title = "朋友圈";
 const description = "把友链博客最近写下的文章，收进一条轻盈的时间线。";
 

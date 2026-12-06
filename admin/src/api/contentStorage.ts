@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
 
-export type ContentSource = "github" | "server";
+export type ContentSource = "github" | "cnb" | "server";
 export type PublishMode = "realtime" | "rebuild";
 export interface ContentStorageConfig { source: ContentSource; publishMode: PublishMode; version: number; updatedAt: string | null; }
 export const contentStorageApi = {

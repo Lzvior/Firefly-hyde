@@ -64,6 +64,8 @@ export interface SavePostResult {
 	path: string;
 	commit: string;
 	branch: string;
+	publishMode?: "realtime" | "rebuild";
+	publishStatus?: "queued" | "manual-deploy-required" | "realtime-api" | "draft-saved" | "hook-failed";
 }
 
 export interface PublishDraftsResult {
@@ -71,6 +73,8 @@ export interface PublishDraftsResult {
 	published: { path: string; title: string }[];
 	commit: string | null;
 	branch: string | null;
+	publishMode?: "realtime" | "rebuild";
+	publishStatus?: "queued" | "manual-deploy-required" | "realtime-api" | "draft-saved" | "hook-failed";
 }
 
 // 对相对路径逐段 encode，保留斜杠分隔（文件名可能含空格、中文）

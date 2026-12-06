@@ -22,6 +22,8 @@
  * Edge 的 Web Crypto 可验 Cloud 签的 token（本文件核心待验点之一）。
  */
 
+import { createContentKV, getKVNamespace, writeContentValues } from "../../_shared/content-source.js";
+
 const SESSION_COOKIE = "firefly_admin_token";
 const IDX_KEY = "moments_idx";
 
@@ -112,12 +114,7 @@ async function requireAuth(context) {
 // ---------- KV 辅助 ----------
 // 绑定变量名 FIREFLY_KV（控制台绑定，全局可见）。读不到时给出明确错误便于定位。
 function getKV(context) {
-	// 双平台 KV 探测：Cloudflare 经 context.env.FIREFLY_KV，EdgeOne 经全局变量 firefly_kv
-	const cfKv = context?.env?.FIREFLY_KV;
-	if (cfKv) return cfKv;
-	// biome-ignore lint/correctness/noUndeclaredVariables: firefly_kv 是 EdgeOne KV 绑定的全局变量
-	if (typeof firefly_kv !== "undefined" && firefly_kv) return firefly_kv;
-	return null;
+	return createContentKV(context.env, getKVNamespace(context.env));
 }
 async function readIdx(kv) {
 	const idx = await kv.get(IDX_KEY, { type: "json" });
@@ -164,16 +161,6 @@ function normalizeMoment(input, existing) {
 	return m;
 }
 
-// ---------- 分片写回 + 索引维护 ----------
-async function putMonth(kv, month, arr) {
-	await kv.put(monthKey(month), JSON.stringify(arr));
-}
-async function writeIdx(kv, months, total) {
-	// months 去重后按降序（新月在前），便于列表默认取最近
-	const uniq = Array.from(new Set(months)).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
-	await kv.put(IDX_KEY, JSON.stringify({ months: uniq, total }));
-}
-
 // ---------- 列表（GET） ----------
 async function handleGet(context, kv) {
 	const url = new URL(context.request.url);
@@ -210,10 +197,11 @@ async function handlePost(context, kv) {
 
 	const arr = await readMonth(kv, month);
 	arr.push(moment);
-	await putMonth(kv, month, arr);
-
 	const idx = await readIdx(kv);
-	await writeIdx(kv, [...idx.months, month], idx.total + 1);
+	await writeContentValues(context.env, {
+		[monthKey(month)]: arr,
+		[IDX_KEY]: { months: [...idx.months, month], total: idx.total + 1 },
+	}, getKVNamespace(context.env));
 
 	return json({ ok: true, moment }, 201);
 }
@@ -243,16 +231,18 @@ async function handlePut(context, kv) {
 		if (newMonth === month) {
 			// 月份没变：原地更新
 			arr[i] = updated;
-			await putMonth(kv, month, arr);
+			await writeContentValues(context.env, { [monthKey(month)]: arr }, getKVNamespace(context.env));
 			return json({ ok: true, moment: updated });
 		}
 		// 月份变了：从旧分片移除，加入新分片，可能新增月份
 		arr.splice(i, 1);
-		await putMonth(kv, month, arr);
 		const target = await readMonth(kv, newMonth);
 		target.push(updated);
-		await putMonth(kv, newMonth, target);
-		await writeIdx(kv, [...idx.months, newMonth], idx.total);
+		await writeContentValues(context.env, {
+			[monthKey(month)]: arr,
+			[monthKey(newMonth)]: target,
+			[IDX_KEY]: { months: [...idx.months, newMonth], total: idx.total },
+		}, getKVNamespace(context.env));
 		return json({ ok: true, moment: updated });
 	}
 	return json({ error: "未找到该说说" }, 404);
@@ -271,9 +261,11 @@ async function handleDelete(context, kv) {
 		if (i === -1) continue;
 
 		arr.splice(i, 1);
-		await putMonth(kv, month, arr);
 		// total 减 1；月份即使空了也保留在 months（下次写回自然覆盖，不做清理避免额外读）
-		await writeIdx(kv, idx.months, Math.max(0, idx.total - 1));
+		await writeContentValues(context.env, {
+			[monthKey(month)]: arr,
+			[IDX_KEY]: { months: idx.months, total: Math.max(0, idx.total - 1) },
+		}, getKVNamespace(context.env));
 		return json({ ok: true, id });
 	}
 	return json({ error: "未找到该说说" }, 404);

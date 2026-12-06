@@ -22,8 +22,9 @@
  * 鉴权：middleware.js 只做 cookie 存在性检查（坑 6），此处调 requireAuth 真正验签 JWT。
  */
 
+import { commitSource, getRemoteContentEnv, getServerContentStore } from "../../_shared/content-source.js";
 import { CnbError, getHeadCommit, getRaw } from "../../_shared/cnb.js";
-import { commitAndPush, GitOpError, writeRepoFile } from "../../_shared/git.js";
+import { commitAndPush, GitOpError } from "../../_shared/git.js";
 import { requireAuth } from "../../_shared/requireAuth.js";
 import { jsonResponse } from "../../_shared/response.js";
 
@@ -402,21 +403,22 @@ async function handleGet(context) {
 	if (auth instanceof Response) return auth;
 
 	const names = Object.keys(DOMAINS);
-	// 并行读 22 个域 + 主分支 HEAD commit（best-effort，失败为 null 不阻塞）：
-	// commit 作为 PUT 的乐观并发基线（baseCommit），防多标签页/本地 git 静默互相覆盖
+	const serverStore = await getServerContentStore(context.env);
+	const remoteEnv = serverStore ? null : await getRemoteContentEnv(context.env);
 	const [results, commit] = await Promise.all([
 		Promise.all(
 			names.map(async (name) => {
 				try {
-					const raw = await getRaw(context.env, `${SETTINGS_DIR}/${name}.json`);
+					const path = `${SETTINGS_DIR}/${name}.json`;
+					const raw = serverStore ? await serverStore.raw(path) : await getRaw(remoteEnv, path);
 					return [name, JSON.parse(raw), null];
 				} catch (err) {
-					const message = err instanceof CnbError ? err.message : `解析 ${name}.json 失败`;
+					const message = err instanceof CnbError ? err.message : `读取或解析 ${name}.json 失败`;
 					return [name, null, message];
 				}
 			}),
 		),
-		getHeadCommit(context.env),
+		serverStore ? serverStore.head() : getHeadCommit(remoteEnv),
 	]);
 
 	const domains = {};
@@ -486,22 +488,21 @@ async function handlePut(context) {
 		typeof body.baseCommit === "string" && body.baseCommit.trim() ? body.baseCommit.trim() : undefined;
 
 	try {
-		const result = await commitAndPush(
-			context.env,
+		const applyConfigChanges = async (repo) => {
+			for (const name of names) repo.write(`${SETTINGS_DIR}/${name}.json`, serialize(changes[name]));
+		};
+		const result = await commitSource(context.env, message, applyConfigChanges, (remoteEnv) => commitAndPush(
+			remoteEnv,
 			message,
-			async (dir) => {
-				for (const name of names) {
-					await writeRepoFile(dir, `${SETTINGS_DIR}/${name}.json`, serialize(changes[name]));
-				}
-			},
+			applyConfigChanges,
 			{ expectHead: baseCommit },
-		);
+		), { expectHead: baseCommit });
 		return jsonResponse(
-			{ ok: true, domains: names, commit: result.commitOid, branch: result.branch },
+			{ ok: true, domains: names, commit: result.commitOid, branch: result.branch, publishMode: result.publishMode, publishStatus: result.publishStatus },
 			{ cache: "no-store" },
 		);
 	} catch (err) {
-		const status = err instanceof GitOpError ? err.status : 500;
+		const status = err instanceof GitOpError ? err.status : err?.status || 500;
 		return jsonResponse(
 			{ error: err?.message || "保存失败" },
 			{ status, cache: "no-store" },

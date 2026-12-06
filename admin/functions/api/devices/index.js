@@ -16,6 +16,8 @@
  * KV 存裸对象；API 响应用 { devices, total } 包一层（total = 所有类别设备数之和）。
  */
 
+import { createContentKV, getKVNamespace } from "../../_shared/content-source.js";
+
 const SESSION_COOKIE = "firefly_admin_token";
 const DATA_KEY = "devices_all";
 
@@ -103,12 +105,7 @@ async function requireAuth(context) {
 
 // ---------- KV 辅助 ----------
 function getKV(context) {
-	// 双平台 KV 探测：Cloudflare 经 context.env.FIREFLY_KV，EdgeOne 经全局变量 firefly_kv
-	const cfKv = context?.env?.FIREFLY_KV;
-	if (cfKv) return cfKv;
-	// biome-ignore lint/correctness/noUndeclaredVariables: firefly_kv 是 EdgeOne KV 绑定的全局变量
-	if (typeof firefly_kv !== "undefined" && firefly_kv) return firefly_kv;
-	return null;
+	return createContentKV(context.env, getKVNamespace(context.env));
 }
 async function readAll(kv) {
 	const obj = await kv.get(DATA_KEY, { type: "json" });

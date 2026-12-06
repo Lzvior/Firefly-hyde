@@ -1438,11 +1438,14 @@ export class DynamicIsland {
 		const postBase = this.config.postPath.replace(/\/+$/, "");
 		// /posts/ 本身是列表页，只有 /posts/{slug} 才当文章页
 		const isPost = path !== postBase && path.startsWith(`${postBase}/`);
+		const isArchive = path === "/archive" || path.endsWith("/archive");
 		this.root.dataset.diPageKind = isPost
 			? "post"
 			: path === "/"
 				? "home"
-				: "page";
+				: isArchive
+					? "archive"
+					: "page";
 		// 图标跟随页面：匹配到的导航项点亮自己的图标；文章正文页用「文档」入口图标；
 		// 都匹配不上才回落到罗盘兜底
 		let matchHref: string | null = null;
@@ -1464,8 +1467,9 @@ export class DynamicIsland {
 				});
 			matchHref = match?.path ?? null;
 			if (this.pageLabel) {
-				this.pageLabel.textContent =
-					match?.name ?? document.title.split(" - ")[0] ?? "";
+				this.pageLabel.textContent = isArchive
+					? ""
+					: match?.name ?? document.title.split(" - ")[0] ?? "";
 			}
 		}
 		const norm = (value: string): string => value.replace(/\/+$/, "") || "/";

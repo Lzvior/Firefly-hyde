@@ -1,6 +1,5 @@
 // 构建记录页：展示仓库主分支的 CI 构建记录，支持轮询刷新
-// 数据源由服务端决定（CNB / Cloudflare / GitHub Actions 构建记录，见 BUILDS_SOURCE；
-// auto 缺省下 GitHub 源在有 CF 凭据时默认读 Cloudflare）
+// 构建记录来源由当前内容源和服务器 BUILDS_SOURCE 决定（CNB / GitHub Actions）；服务器模式展示本地发布记录。
 // 文章保存 push 后，可在此查看「构建中/成功/失败」状态
 import { IconRefresh } from "@douyinfe/semi-icons";
 import {
@@ -22,6 +21,11 @@ const { Title, Text } = Typography;
 // CNB 构建状态 → Semi Tag 颜色与文案
 const STATUS_MAP: Record<string, { color: TagColor; text: string }> = {
 	pending: { color: "amber", text: "构建中" },
+	queued: { color: "amber", text: "已排队" },
+	"manual-deploy-required": { color: "grey", text: "待手动发布" },
+	"realtime-api": { color: "blue", text: "API 已更新" },
+	"draft-saved": { color: "grey", text: "草稿已保存" },
+	"hook-failed": { color: "red", text: "发布钩子失败" },
 	success: { color: "green", text: "成功" },
 	error: { color: "red", text: "失败" },
 	cancel: { color: "grey", text: "已取消" },
@@ -54,7 +58,7 @@ export function BuildsPage() {
 		queryFn: () => buildsApi.list(20),
 		refetchInterval: (query) => {
 			const builds = query.state.data?.builds ?? [];
-			return builds.some((b) => b.status === "pending") ? 10_000 : false;
+			return builds.some((b) => b.status === "pending" || b.status === "queued") ? 10_000 : false;
 		},
 	});
 
@@ -211,8 +215,7 @@ export function BuildsPage() {
 				</div>
 
 				<Text type="tertiary" style={{ display: "block" }}>
-					仓库主分支的 CI 构建记录（数据源由服务端配置：CNB / Cloudflare /
-					GitHub Actions，见 BUILDS_SOURCE；有构建进行中时自动每 10 秒刷新一次）。
+					仓库主分支的 CI 构建记录由服务器配置来源（CNB / GitHub Actions）；服务器内容源显示本机发布记录。有任务进行中时自动每 10 秒刷新。
 				</Text>
 			</div>
 

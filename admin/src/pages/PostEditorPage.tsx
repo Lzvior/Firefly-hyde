@@ -292,12 +292,21 @@ export function PostEditorPage() {
 			saveMutation.mutate(
 				{ path: targetPath, payload },
 				{
-					onSuccess: () => {
+					onSuccess: (result) => {
+						const serverMessage = result.branch !== "server"
+							? null
+							: result.publishStatus === "draft-saved"
+								? "草稿内容已保存到服务器目录；生产静态页面不会展示，正式发布需要重建网站。"
+								: result.publishStatus === "queued"
+								? "内容已保存到服务器，发布钩子已收到重建请求。"
+								: result.publishStatus === "manual-deploy-required"
+									? "内容已保存到服务器目录；尚未发布到静态网站，请执行服务器发布或配置 FIREFLY_BUILD_HOOK_URL。"
+									: "内容已写入服务器 API 数据源；静态页面尚未接入实时渲染，请使用重建发布使其上线。";
 						Modal.success({
-							title: "已提交到仓库",
-							content: skipBuild
+							title: result.branch === "server" ? "已保存到服务器" : "已提交到仓库",
+							content: serverMessage || (skipBuild
 								? "草稿已保存（draft: true + [skip build]，不触发博客构建，生产环境不会展示）。"
-								: "已 git push 到仓库（draft: false），博客将在约 3–5 分钟后重建上线。可到「构建记录」查看进度。",
+								: "已 git push 到仓库（draft: false），博客将在约 3–5 分钟后重建上线。可到「构建记录」查看进度。"),
 							onOk: () => navigate("/posts"),
 							// 命令式弹窗在点击时求值:小屏收窄到视口内,桌面不传保持 Semi 默认宽
 							...(window.innerWidth < 768

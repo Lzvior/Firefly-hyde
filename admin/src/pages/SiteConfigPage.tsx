@@ -1222,9 +1222,14 @@ export function SiteConfigPage() {
 				}
 				return next;
 			});
-			Toast.success(
-				`已提交（${res.commit.slice(0, 7)}），构建约 3-5 分钟生效`,
-			);
+			const serverNotice = res.branch !== "server"
+				? null
+				: res.publishStatus === "queued"
+					? "服务器已保存，发布钩子已收到重建请求"
+					: res.publishStatus === "manual-deploy-required"
+						? "已保存到服务器目录，尚未发布静态网站"
+						: "服务器 API 配置已更新，静态页面需要重建发布";
+			Toast.success(serverNotice ?? `已提交（${res.commit.slice(0, 7)}），构建约 3-5 分钟生效`);
 			queryClient.invalidateQueries({ queryKey: ["builds"] });
 			// 预热构建列表轮询（BuildsPage 同 queryKey，有 pending 时会 10s 轮询）
 			queryClient.invalidateQueries({ queryKey: ["config"] });

@@ -50,9 +50,14 @@ export function PostsPage() {
 	const removeMutation = useMutation({
 		mutationFn: (path: string) => postsApi.remove(path),
 		onSuccess: (res) => {
-			Toast.success(
-				`已提交删除，构建约 3-5 分钟后生效（${res.commit.slice(0, 7)}）`,
-			);
+			const savedMessage = res.branch === "server"
+				? res.publishStatus === "queued"
+					? "服务器已保存，构建钩子已收到请求"
+					: res.publishStatus === "manual-deploy-required"
+						? "已保存到服务器目录，尚未发布静态网站"
+						: "服务器 API 数据已更新，静态页面需要重建发布"
+				: `已提交删除，构建约 3-5 分钟后生效（${res.commit.slice(0, 7)}）`;
+			Toast.success(savedMessage);
 			queryClient.invalidateQueries({ queryKey: ["posts"] });
 		},
 		onError: (err: Error) => {
@@ -83,9 +88,16 @@ export function PostsPage() {
 					? ` 等 ${res.published.length} 篇`
 					: `（共 ${res.published.length} 篇）`;
 			const short = res.commit ? res.commit.slice(0, 7) : "";
+			const serverNotice = res.branch !== "server"
+				? null
+				: res.publishStatus === "queued"
+					? "服务器已保存，发布钩子已收到重建请求。"
+					: res.publishStatus === "manual-deploy-required"
+						? "草稿已更新至服务器目录；静态网站尚未发布，请手动部署或配置发布钩子。"
+						: "服务器 API 数据已更新，静态页面需要重建发布。";
 			Modal.success({
-				title: "草稿已批量发布",
-				content: `已将 ${names}${more} 设为正式文章并提交仓库${short ? `（${short}）` : ""}。博客约 3–5 分钟后重建上线，可到「构建记录」查看进度。`,
+				title: res.branch === "server" ? "草稿已保存到服务器" : "草稿已批量发布",
+				content: serverNotice || `已将 ${names}${more} 设为正式文章并提交仓库${short ? `（${short}）` : ""}。博客约 3–5 分钟后重建上线，可到「构建记录」查看进度。`,
 				...(window.innerWidth < 768
 					? { width: window.innerWidth - 32 }
 					: {}),

@@ -322,8 +322,16 @@ function DataTabPanel<T extends Record<string, any>>(
 				? saver(payload)
 				: dataApi.save(name, payload, `数据: 更新 ${name}.json`);
 		},
-		onSuccess: () => {
-			Toast.success(savedMessage ?? "已提交，构建约 3-5 分钟后生效");
+		onSuccess: (result) => {
+			const serverResult = result && typeof result === "object" && "branch" in result && result.branch === "server";
+			const serverNotice = serverResult && "publishStatus" in result
+				? result.publishStatus === "queued"
+					? "服务器已保存，发布钩子已收到重建请求"
+					: result.publishStatus === "manual-deploy-required"
+						? "已保存到服务器目录，尚未发布静态网站"
+						: "服务器 API 数据已更新，静态页面需要重建发布"
+				: null;
+			Toast.success(serverNotice ?? savedMessage ?? "已提交，构建约 3-5 分钟后生效");
 			if (rows) setBaseline(JSON.stringify(toStore(rows)));
 			// 仅 Git 通道保存会触发构建，需刷新构建记录；KV 通道跳过
 			if (invalidateBuilds) {

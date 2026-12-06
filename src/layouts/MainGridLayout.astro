@@ -6,13 +6,11 @@ import Footer from "@components/layout/Footer.astro";
 import SideBar from "@components/layout/SideBar.astro";
 import type { MarkdownHeading } from "astro";
 import FloatingControls from "@/components/controls/FloatingControls.astro";
-import CategoryBar from "@/components/layout/CategoryBar.astro";
 import SidebarColumn from "@/components/layout/SidebarColumn.astro";
 import WallpaperSection from "@/components/layout/WallpaperSection.astro";
 import {
 	live2dWidgetConfig,
 	sidebarLayoutConfig,
-	siteConfig,
 	spineModelConfig,
 } from "@/config";
 import { getBannerVisibilityState } from "@/utils/banner-visibility-utils";
@@ -49,6 +47,7 @@ interface Props {
 		minutes?: number;
 	};
 	heading?: string;
+	hideBannerPageTitle?: boolean;
 }
 
 const backgroundImages = getBackgroundImages();
@@ -71,11 +70,12 @@ const {
 	encrypted = false,
 	bannerPostMeta,
 	heading,
+	hideBannerPageTitle = false,
 } = Astro.props;
 
 const isHomePageCheck = isHomePage(Astro.url.pathname);
+const homePath = import.meta.env.BASE_URL || "/";
 const isPostPage = !!postSlug;
-const shouldRenderCategoryBar = !!siteConfig.categoryBar;
 
 const banner = getBannerVisibilityState({
 	isHomePage: isHomePageCheck,
@@ -101,7 +101,7 @@ const {
 
 <slot slot="head" name="head" />
 
-<WallpaperSection state={banner} backgroundImages={backgroundImages} title={title} bannerPostMeta={bannerPostMeta} />
+<WallpaperSection state={banner} backgroundImages={backgroundImages} title={hideBannerPageTitle ? "" : title} bannerPostMeta={bannerPostMeta} />
 
 
 <!-- Main content -->
@@ -112,11 +112,15 @@ const {
             （页脚作为兄弟节点也要拿到 --content-ratio-*）。子元素无需定位类：
             侧栏包裹层是 display:contents，真正的 grid item 是内层元素 */}
         <div id="main-grid"
-          class="transition duration-700 w-full left-0 right-0 grid mx-auto gap-4 px-2 md:px-4 mobile-no-sidebar"
+          data-home-path={homePath}
+          class:list={[
+				"transition duration-700 w-full left-0 right-0 grid mx-auto gap-4 px-2 md:px-4 mobile-no-sidebar",
+				!isHomePageCheck && "non-home-sidebar-hidden",
+			]}
           {...gridDataAttrs}
         >
 
-            <SidebarColumn
+            {isHomePageCheck && <SidebarColumn
                 side="left"
                 position={sidebarLayoutConfig.position}
                 enable={sidebarLayoutConfig.enable}
@@ -126,12 +130,10 @@ const {
                 sidebarClass={sidebarClass}
                 headings={headings}
                 encrypted={encrypted}
-            />
+            />}
                     
             {/* 主内容区包装器 - 包含静态栏位和swup容器，作为单个grid item */}
             <div id="content-column" class={staticBarClass}>
-                {/* 分类导航栏 - 全站渲染并显示 */}
-                {shouldRenderCategoryBar && <div id="category-bar-wrapper"><CategoryBar currentPostCategory={postCategory} /></div>}
                 {/* 主内容区 - 始终渲染，确保 Swup 容器存在 */}
                 <main
                     id="swup-container"
@@ -146,14 +148,14 @@ const {
             </main>
 
                 {/* 移动端底部组件：<768px 时 #main-grid 是 display:block，必须排在页脚之前 */}
-                {sidebarLayoutConfig.mobileBottomComponents && sidebarLayoutConfig.mobileBottomComponents.length > 0 && (
+                {isHomePageCheck && sidebarLayoutConfig.mobileBottomComponents && sidebarLayoutConfig.mobileBottomComponents.length > 0 && (
                     <div id="mobile-bottom-sidebar" class="block md:hidden mt-4">
                         <SideBar side="bottom" headings={headings} encrypted={encrypted}></SideBar>
                     </div>
                 )}
             </div>
 
-            <SidebarColumn
+            {isHomePageCheck && <SidebarColumn
                 side="right"
                 position={sidebarLayoutConfig.position}
                 enable={sidebarLayoutConfig.enable}
@@ -163,7 +165,7 @@ const {
                 sidebarClass={sidebarClass}
                 headings={headings}
                 encrypted={encrypted}
-            />
+            />}
 
         </div>
 
@@ -180,6 +182,54 @@ const {
 
 {/* 首页欢迎提示弹窗：SSR 按首页门控，非首页不下发该脚本（组件内仍有 pathname 兜底判断） */}
 {isHomePageCheck && <WelcomeToast />}
+
+<style>
+	#main-grid.non-home-sidebar-hidden {
+		--cols-md: 1fr;
+		--cols-xl: 1fr;
+		--left-display-md: none;
+		--left-display-xl: none;
+		--right-display-md: none;
+		--right-display-xl: none;
+		--content-ratio-md: 1;
+		--content-ratio-xl: 1;
+	}
+	#main-grid.non-home-sidebar-hidden :global(#left-sidebar-wrapper),
+	#main-grid.non-home-sidebar-hidden :global(#right-sidebar-static),
+	#main-grid.non-home-sidebar-hidden :global(#mobile-bottom-sidebar) {
+		display: none !important;
+	}
+</style>
+
+<script is:inline>
+	(() => {
+		if (window.__homeOnlySidebarSync) return;
+		window.__homeOnlySidebarSync = true;
+		const sync = () => {
+			const grid = document.getElementById("main-grid");
+			if (!grid) return;
+			const home = (grid.dataset.homePath || "/").replace(/\/+$/, "") || "/";
+			const path = location.pathname.replace(/\/+$/, "") || "/";
+			const atHome = path === home || path === "";
+			grid.classList.toggle("non-home-sidebar-hidden", !atHome);
+		};
+		document.addEventListener("swup:contentReplaced", sync);
+		document.addEventListener("astro:after-swap", sync);
+		document.addEventListener("click", (event) => {
+			const grid = document.getElementById("main-grid");
+			if (!grid?.classList.contains("non-home-sidebar-hidden")) return;
+			const anchor = event.target.closest?.("a[href]");
+			if (!anchor) return;
+			const target = new URL(anchor.href, location.href);
+			const home = new URL(grid.dataset.homePath || "/", location.origin);
+			if (target.origin === location.origin && target.pathname.replace(/\/+$/, "") === home.pathname.replace(/\/+$/, "")) {
+				event.preventDefault();
+				location.assign(target.href);
+			}
+		}, true);
+		sync();
+	})();
+</script>
 
 <!--
     触屏设备上让代码块的复制按钮默认隐藏，点一下代码块才显形。

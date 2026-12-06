@@ -10,6 +10,8 @@
  * 单文件、零本地 import（规避 Edge 545）。
  */
 
+import { createContentKV, getKVNamespace } from "../../_shared/content-source.js";
+
 const SESSION_COOKIE = "firefly_admin_token";
 const APPS_KEY = "friend_applications_all";
 const FRIENDS_KEY = "friends_all";
@@ -121,12 +123,7 @@ async function requireAuth(context) {
 
 // ---------- KV 辅助 ----------
 function getKV(context) {
-	// 双平台 KV 探测：Cloudflare 经 context.env.FIREFLY_KV，EdgeOne 经全局变量 firefly_kv
-	const cfKv = context?.env?.FIREFLY_KV;
-	if (cfKv) return cfKv;
-	// biome-ignore lint/correctness/noUndeclaredVariables: firefly_kv 是 EdgeOne KV 绑定的全局变量
-	if (typeof firefly_kv !== "undefined" && firefly_kv) return firefly_kv;
-	return null;
+	return createContentKV(context.env, getKVNamespace(context.env));
 }
 async function readJsonArray(kv, key) {
 	const arr = await kv.get(key, { type: "json" });

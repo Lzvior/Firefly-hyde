@@ -12,6 +12,7 @@
  * 鉴权：middleware.js 只做 cookie 存在性检查（坑 6），此处调 requireAuth 真正验签 JWT。
  */
 
+import { commitSource, readSourceRaw } from "../../_shared/content-source.js";
 import { CnbError, getRaw } from "../../_shared/cnb.js";
 import { commitAndPush, GitOpError, writeRepoFile } from "../../_shared/git.js";
 import { requireAuth } from "../../_shared/requireAuth.js";
@@ -49,7 +50,7 @@ async function handleGet(context) {
 
 	const relPath = `${DATA_DIR}/${name}.json`;
 	try {
-		const raw = await getRaw(context.env, relPath);
+		const raw = await readSourceRaw(context.env, relPath, (remoteEnv) => getRaw(remoteEnv, relPath));
 		let data;
 		try {
 			data = JSON.parse(raw);
@@ -87,12 +88,12 @@ async function handlePut(context) {
 	const message = (body.commitMessage && String(body.commitMessage).trim()) || `数据: 更新 ${name}.json`;
 
 	try {
-		const result = await commitAndPush(context.env, message, async (dir) => {
-			await writeRepoFile(dir, relPath, content);
-		});
-		return jsonResponse({ ok: true, name, commit: result.commitOid, branch: result.branch });
+		const result = await commitSource(context.env, message, async (repo) => repo.write(relPath, content), (remoteEnv) => commitAndPush(remoteEnv, message, async (repo) => {
+			await writeRepoFile(repo, relPath, content);
+		}));
+		return jsonResponse({ ok: true, name, commit: result.commitOid, branch: result.branch, publishMode: result.publishMode, publishStatus: result.publishStatus });
 	} catch (err) {
-		const status = err instanceof GitOpError ? err.status : 500;
+		const status = err instanceof GitOpError ? err.status : err?.status || 500;
 		return jsonResponse({ error: err?.message || "保存失败" }, status);
 	}
 }

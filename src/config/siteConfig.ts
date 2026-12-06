@@ -183,8 +183,8 @@ const baseSiteConfig: SiteConfig = {
 		image: "",
 	},
 
-	// 分类导航栏开关，在首页和归档页顶部显示分类快捷导航
-	categoryBar: true,
+	// 分类快捷栏已由灵动岛导航替代
+	categoryBar: false,
 
 	// 分类导航栏按钮样式
 	// "pill"：胶囊，主题色浅底圆角

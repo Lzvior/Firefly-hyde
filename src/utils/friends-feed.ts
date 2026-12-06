@@ -109,6 +109,8 @@ export type FriendsFeedOptions = {
 	attempts?: number;
 	/** 是否把本次抓取结果写入快照文件 */
 	writeSnapshot?: boolean;
+	/** 禁止使用旧快照作为抓取失败时的回退 */
+	snapshotDisabled?: boolean;
 	/** 整轮抓取的时间预算（毫秒），超时后剩余站点直接走缓存；0 表示不限 */
 	budgetMs?: number;
 };
@@ -748,7 +750,7 @@ async function refreshFriendsFeed(
 	friends: FriendLink[],
 	options: FriendsFeedOptions = {},
 ): Promise<FriendsFeedSnapshot> {
-	const { cachedOnly = false, writeSnapshot = true } = options;
+	const { cachedOnly = false, writeSnapshot = true, snapshotDisabled = false } = options;
 	const budgetMs = options.budgetMs ?? FETCH_BUDGET_MS;
 	// 超过预算后不再发起新请求：剩余站点直接回落到快照缓存。
 	// 这样即使有大量站点无响应，构建耗时也有上限。
@@ -758,7 +760,7 @@ async function refreshFriendsFeed(
 		attempts: options.attempts ?? FETCH_RETRY_ATTEMPTS,
 		deadline,
 	};
-	const previousSnapshot = await readFriendsFeedSnapshot();
+	const previousSnapshot = snapshotDisabled ? new Map<string, { feedUrls: string[]; items: ParsedFeedItem[] }>() : await readFriendsFeedSnapshot();
 	// 朋友圈按“日历日期”过滤未来文章：构建当天的文章全部保留，
 	// 只有日期晚于构建当天的文章才隐藏。这样不会误伤当天稍晚发布的文章。
 	const todayKey = formatDateToYYYYMMDD(new Date());
@@ -866,6 +868,19 @@ async function refreshFriendsFeed(
 	};
 }
 
+export async function getFriendsFeedSnapshotDisabled(): Promise<boolean> {
+	if (import.meta.env.DEV) return false;
+	try {
+		const endpoint = new URL("/api/public/site-flags", siteConfig.site_url);
+		const response = await fetch(endpoint, { signal: AbortSignal.timeout(2500) });
+		if (!response.ok) return false;
+		const flags = (await response.json()) as { snapshotDisabled?: unknown };
+		return flags.snapshotDisabled === true;
+	} catch {
+		return false;
+	}
+}
+
 // The friends cards and moments page share one refresh, including requests in flight.
 const feedLoads = new Map<
 	string,
@@ -875,7 +890,7 @@ export function loadFriendsFeed(
 	friends: FriendLink[],
 	options: FriendsFeedOptions = {},
 ): Promise<FriendsFeedSnapshot> {
-	const key = `${Boolean(options.cachedOnly)}:${options.timeoutMs ?? ""}:${
+	const key = `${Boolean(options.cachedOnly)}:${Boolean(options.snapshotDisabled)}:${options.timeoutMs ?? ""}:${
 		options.attempts ?? ""
 	}:${options.budgetMs ?? ""}:${JSON.stringify(
 		friends.map((friend) => [

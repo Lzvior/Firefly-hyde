@@ -182,9 +182,11 @@ const postRoot = url("/posts/").replace(/\/+$/, "");
 const initialPageKind =
 	initialPath === "" || initialPath === "/"
 		? "home"
-		: initialPath.startsWith(`${postRoot}/`)
-			? "post"
-			: "page";
+		: initialPath.endsWith("/archive")
+			? "archive"
+			: initialPath.startsWith(`${postRoot}/`)
+				? "post"
+				: "page";
 ---
 
 <div class="dynamic-island" id="dynamic-island" data-di-playing="false" data-di-expanded="false" data-di-page-kind={initialPageKind}>

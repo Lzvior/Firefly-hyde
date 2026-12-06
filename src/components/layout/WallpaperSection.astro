@@ -583,7 +583,7 @@ const wallpaperPosition = state.isFullscreenMode
     <BannerHomeTextOverlay showHomeText={state.showHomeText} initialRandomSubtitle={state.initialRandomSubtitle} />
 
     <!-- Non-home non-post page title overlay (desktop only) -->
-    {state.showBannerPageTitle && (
+    {state.showBannerPageTitle && title && (
         <div class="banner-page-title-overlay absolute inset-0 z-20 hidden lg:flex items-center justify-center pointer-events-none">
             <div class="w-4/5 lg:w-3/4 text-center mb-0">
                 <div class="banner-page-title font-bold text-white leading-tight inline-flex items-center justify-center gap-3">

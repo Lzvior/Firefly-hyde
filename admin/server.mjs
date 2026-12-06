@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createContentStore } from "./content-store.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FUNCTIONS_DIR = resolve(__dirname, "functions");
@@ -166,7 +167,9 @@ function buildRouteMatcher(relPath) {
 }
 
 const kv = createFileKV(KV_FILE);
-const env = { ...process.env, FIREFLY_KV: kv };
+const CONTENT_DIR = resolve(process.env.FIREFLY_CONTENT_DIR || join(dirname(KV_FILE), "content"));
+const contentStore = createContentStore(CONTENT_DIR);
+const env = { ...process.env, FIREFLY_KV: kv, FIREFLY_CONTENT_DIR: CONTENT_DIR, FIREFLY_CONTENT_STORE: contentStore };
 
 let middlewareMod = null;
 const middlewarePath = resolve(FUNCTIONS_DIR, "_middleware.js");

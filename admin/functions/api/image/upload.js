@@ -7,7 +7,8 @@ export async function onRequestPost(context) {
 	const auth = await requireAuth(context);
 	if (auth instanceof Response) return auth;
 	try {
-		const kv = context.env?.FIREFLY_KV;
+		// biome-ignore lint/correctness/noUndeclaredVariables: EdgeOne exposes this KV binding globally
+		const kv = context.env?.FIREFLY_KV || (typeof firefly_kv !== "undefined" ? firefly_kv : null);
 		if (!kv) return json({ error: "图床配置存储不可用" }, 500);
 		const config = await kv.get("image_hosting_config", { type: "json" });
 		if (config?.provider !== "edgeone" || !config.enabled) return json({ error: "请启用 EdgeOne-Imgbed" }, 400);

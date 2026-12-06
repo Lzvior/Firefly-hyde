@@ -8,6 +8,8 @@
  * 单文件、零本地 import（Edge 多模块 import 会 545，见 admin-console-plan 坑 12/15）。
  */
 
+import { createContentKV, getKVNamespace } from "../../_shared/content-source.js";
+
 const APPS_KEY = "friend_applications_all";
 const FRIENDS_KEY = "friends_all";
 const RL_PREFIX = "friend_apply_rl_";
@@ -23,12 +25,7 @@ const LIMITS = {
 };
 
 function getKV(context) {
-	// 双运行时 KV 探测：独立服务器经 context.env.FIREFLY_KV，EdgeOne 经全局变量 firefly_kv
-	const envKv = context?.env?.FIREFLY_KV;
-	if (envKv) return envKv;
-	// biome-ignore lint/correctness/noUndeclaredVariables: firefly_kv 是 EdgeOne KV 绑定的全局变量
-	if (typeof firefly_kv !== "undefined" && firefly_kv) return firefly_kv;
-	return null;
+	return createContentKV(context.env, getKVNamespace(context.env));
 }
 
 function corsHeaders(context) {

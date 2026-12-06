@@ -3,6 +3,7 @@
  * 读取仓库主分支最近构建记录（数据源由服务端配置：CNB / Cloudflare / GitHub Actions，
  * 见 functions/_shared/cnb.js 的 BUILDS_SOURCE 注释；EdgeOne 变体仅 CNB）。
  */
+import { getContentStorageConfig, getRemoteContentEnv, readServerBuilds } from "../../_shared/content-source.js";
 import { CnbError, getBuildLogs } from "../../_shared/cnb.js";
 import { requireAuth } from "../../_shared/requireAuth.js";
 import { errorResponse, jsonResponse, methodNotAllowed } from "../../_shared/response.js";
@@ -13,9 +14,20 @@ export async function onRequestGet(context) {
 
 	const url = new URL(context.request.url);
 	const pageSize = Number.parseInt(url.searchParams.get("page_size") || "20", 10);
+	const storage = await getContentStorageConfig(context.env);
+	if (storage.source === "server") {
+		try {
+			const records = await readServerBuilds(context.env);
+			const builds = (records || []).slice(0, Number.isFinite(pageSize) ? Math.min(Math.max(pageSize, 1), 100) : 20);
+			return jsonResponse({ builds, total: (records || []).length }, { cache: "no-store" });
+		} catch (error) {
+			return errorResponse(error?.status || 500, error?.message || "读取服务器发布记录失败");
+		}
+	}
 
 	try {
-		const result = await getBuildLogs(context.env, {
+		const remoteEnv = await getRemoteContentEnv(context.env);
+		const result = await getBuildLogs(remoteEnv, {
 			event: "push",
 			pageSize: Number.isFinite(pageSize) ? Math.min(Math.max(pageSize, 1), 100) : 20,
 		});
