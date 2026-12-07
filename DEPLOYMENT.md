@@ -53,12 +53,13 @@ Nginx 在 `8080` 提供博客和 `/admin/`。静态 `/api/*.json` 由 Nginx 提�
 
 ### 2.2 初始化 Alibaba Cloud Linux 4
 
-1. 生成独立的 Ed25519 部署密钥。将公钥和 [`scripts/server/`](scripts/server/) 中的部署脚本上传到服务器，私钥用于 CI。
-2. 以管理员身份在服务器上运行现有引导入口。脚本会检测 `dnf`，兼容旧有的 Debian/Ubuntu 安装方式。
+1. 将 [`scripts/server/`](scripts/server/) 中的部署脚本上传到服务器。仓库不生成、不保存任何部署私钥；发布密钥由管理员在本机自行管理（见 §2.3）。
+2. 以管理员身份在服务器上运行现有引导入口。脚本会检测 `dnf`，兼容旧有的 Debian/Ubuntu 安装方式。公钥参数可选：传入时会把它写入 `firefly-deploy` 的 `authorized_keys`（且仅限执行 `receive-release.sh`），不传则跳过授权。
    ```bash
-   sudo bash scripts/server/bootstrap-debian.sh /path/to/firefly-ci.pub
+   sudo bash scripts/server/bootstrap-debian.sh                          # 不作任何公钥授权
+   sudo bash scripts/server/bootstrap-debian.sh ~/.ssh/id_ed25519.pub    # 授权管理员自己的公钥
    ```
-   首次运行时为 `lzvior` 设置后台密码。脚本安装 Nginx 和 Node 22（至少 22.23），配置 `firefly-deploy` 与 `firefly-admin`，并在没有活动 swap 时创建 2 GiB swap。重新运行会保留后台凭据，并用传入的公钥更新 CI 登录钥匙。当前服务器由自动化初始化，初始密码保存在服务器仅 root 可读的 `/root/.firefly-initial-password`，请通过管理员 SSH 会话查看。
+   首次运行时为 `lzvior` 设置后台密码。脚本安装 Nginx 和 Node 22（至少 22.23），配置 `firefly-deploy` 与 `firefly-admin`，并在没有活动 swap 时创建 2 GiB swap。重新运行会保留后台凭据。当前服务器由自动化初始化，初始密码保存在服务器仅 root 可读的 `/root/.firefly-initial-password`，请通过管理员 SSH 会话查看。
 3. 若已有后台环境文件，在 `/etc/firefly-admin.env` 中把 `ADMIN_USERNAME` 改为 `lzvior`，保留原密码哈希和 JWT 密钥。后台配置与数据分别持久化在 `/etc/firefly-admin.env` 和 `/var/lib/firefly-admin/kv.json`。已有云端 KV 数据需单独迁移。
 4. 在阿里云防火墙按需放行 `8080`，并让 CI 能连接 SSH 端口。`8080` 承载公开博客，必须保持公网可达（也是 EdgeOne 回源地址）；不要按端口加拦截，否则前台与回源一起断。
    后台不同：nginx 对 `/admin/` 只放行 `127.0.0.1`，公网直连返回 403，因此**后台只能经 SSH 隧道访问**，且不经 CDN 回源：
@@ -68,7 +69,7 @@ Nginx 在 `8080` 提供博客和 `/admin/`。静态 `/api/*.json` 由 Nginx 提�
 
 ### 2.3 手动发布
 
-已取消 GitHub Actions 自动部署。推送仓库不会更新此服务器，也不需要配置 GitHub 部署 Secrets。需要更新网站时，在本地构建后手动执行发布脚本。
+已取消 GitHub Actions 自动部署。推送仓库不会更新此服务器，也不需要配置任何部署 Secrets。需要更新网站时，在本地构建并打包，再由管理员用本机自己的 SSH 密钥把发布包送到服务器——仓库不涉及任何私钥。
 
 后台的 Git 读写凭据只负责读写文章和配置，与服务器发布分开。GitHub 源使用 `GIT_REMOTE_URL=https://github.com/owner/repo.git` 和 `CNB_TOKEN`（该仓库的 PAT）；CNB 源设置 `CNB_REPO`、`CNB_USERNAME`、`CNB_TOKEN` 并留空 `GIT_REMOTE_URL`。修改环境文件后重启 `firefly-admin.service`。
 
@@ -76,10 +77,14 @@ Nginx 在 `8080` 提供博客和 `/admin/`。静态 `/api/*.json` 由 Nginx 提�
 pnpm install --frozen-lockfile
 pnpm --dir admin install --frozen-lockfile
 BUILD_ADMIN=server SKIP_ADMIN_INSTALL=1 pnpm build
-# 手动发布前设置 DEPLOY_HOST、DEPLOY_PORT、DEPLOY_SSH_KEY、DEPLOY_KNOWN_HOSTS。
+COMMIT_SHA=$(git rev-parse HEAD)
 bash scripts/server/package-release.sh "$COMMIT_SHA" /tmp/firefly.tar.gz
-bash scripts/server/send-release.sh "$COMMIT_SHA" /tmp/firefly.tar.gz
+
+# 用管理员自己的密钥上传；服务器端 receive-release.sh 只接受 deploy <sha>。
+ssh -p 27926 firefly-deploy@39.107.30.128 "deploy $COMMIT_SHA" < /tmp/firefly.tar.gz
 ```
+
+`firefly-deploy` 的公钥授权在服务器侧完成（见 §2.2），私钥始终只在管理员本机。
 
 在服务器本机检查版本和后台服务。
 

@@ -4,7 +4,8 @@ umask 022
 export PATH=/usr/bin:/bin
 root=/opt/firefly
 
-# This command is installed by root and enforced by authorized_keys for the CI key.
+# Installed by root. Operators authorize their own key via authorized_keys with a
+# restrict,command= prefix limited to this script; the repo holds no key material.
 request=${SSH_ORIGINAL_COMMAND:-}
 if [[ ! $request =~ ^deploy\ ([0-9a-f]{40})$ ]]; then
   echo 'Expected: deploy <40-character commit SHA>' >&2

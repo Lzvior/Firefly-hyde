@@ -1,9 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 root=/opt/firefly
-[[ $EUID == 0 && $# == 1 ]] || { echo 'Run as root: bash scripts/server/bootstrap-debian.sh /path/to/ci-ed25519.pub' >&2; exit 64; }
-key=$(<"$1")
-[[ $key != *$'\n'* && $key =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+(\ .*)?$ ]] || { echo 'Expected one Ed25519 public key' >&2; exit 64; }
+[[ $EUID == 0 && $# -le 1 ]] || { echo 'Run as root: bash scripts/server/bootstrap-debian.sh [/path/to/ed25519.pub]' >&2; exit 64; }
+key=
+if [[ $# == 1 ]]; then
+  key=$(<"$1")
+  [[ $key != *$'\n'* && $key =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+(\ .*)?$ ]] || { echo 'Expected one Ed25519 public key' >&2; exit 64; }
+fi
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 if command -v dnf >/dev/null 2>&1; then
   dnf install -y ca-certificates nginx sudo xz
@@ -45,9 +48,11 @@ install -d -m 0750 -o firefly-admin -g firefly-admin /var/lib/firefly-admin
 install -d -m 0755 /usr/local/lib/firefly-deploy
 install -m 0755 "$script_dir/receive-release.sh" /usr/local/lib/firefly-deploy/
 install -m 0644 "$script_dir/activate-release.mjs" "$script_dir/verify-and-activate.mjs" /usr/local/lib/firefly-deploy/
-install -d -m 0700 -o firefly-deploy -g firefly-deploy /var/lib/firefly-deploy/.ssh
-printf 'restrict,command="/usr/local/lib/firefly-deploy/receive-release.sh" %s\n' "$key" |
-  install -m 0600 -o firefly-deploy -g firefly-deploy /dev/stdin /var/lib/firefly-deploy/.ssh/authorized_keys
+if [[ -n $key ]]; then
+  install -d -m 0700 -o firefly-deploy -g firefly-deploy /var/lib/firefly-deploy/.ssh
+  printf 'restrict,command="/usr/local/lib/firefly-deploy/receive-release.sh" %s\n' "$key" |
+    install -m 0600 -o firefly-deploy -g firefly-deploy /dev/stdin /var/lib/firefly-deploy/.ssh/authorized_keys
+fi
 
 sudo_rules='firefly-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart firefly-admin.service, /usr/bin/systemctl stop firefly-admin.service'
 printf '%s\n' "$sudo_rules" | visudo -cf -
