@@ -528,6 +528,7 @@ function switchWallpaperMode(newMode: WALLPAPER_MODE) {
 	if (newMode === WALLPAPER_OVERLAY || newMode === WALLPAPER_FULLSCREEN) {
 		requestAnimationFrame(refreshAllRangeProgress);
 	}
+    if (embedded) window.dispatchEvent(new CustomEvent("di:panel-content-change"));
 }
 
 function checkScreenSize() {
@@ -556,7 +557,7 @@ function updateRangeProgress(input: HTMLInputElement) {
 }
 
 function refreshAllRangeProgress() {
-	const panel = document.getElementById("display-setting");
+	const panel = panelEl || document.getElementById("display-setting");
 	if (!panel) return;
 
 	const rangeInputs = Array.from(
@@ -664,7 +665,7 @@ onMount(() => {
 });
 
 onMount(() => {
-	const panel = document.getElementById("display-setting");
+	const panel = panelEl || document.getElementById("display-setting");
 	if (!panel) return;
 
 	const handleRangeInput = (event: Event) => {
@@ -735,7 +736,7 @@ $effect(() => {
 </script>
 
 {#if hasAnyContent}
-<div id="display-setting" class="float-panel float-panel-closed absolute transition-all w-80 right-4 px-3 pt-0 pb-3 max-h-[80vh] overflow-y-auto custom-scrollbar" data-floating-panel data-floating-panel-trigger="display-settings-switch mobile-display-settings-switch" inert aria-hidden="true">
+<div id={embedded ? undefined : "display-setting"} bind:this={panelEl} class="{embedded ? "di-display" : "float-panel float-panel-closed absolute transition-all w-80 right-4 px-3 pt-0 pb-3 max-h-[80vh] overflow-y-auto custom-scrollbar"}" data-floating-panel={embedded ? undefined : ""} data-floating-panel-trigger={embedded ? undefined : "display-settings-switch mobile-display-settings-switch"} inert={embedded ? undefined : "true"} aria-hidden={embedded ? "false" : "true"}>
 	<!-- Tab Bar -->
 	{#if showTabBar}
 	<div class="flex gap-1 border-b border-black/5 dark:border-white/10 pt-3 pb-1 mb-3">
@@ -1184,3 +1185,7 @@ $effect(() => {
 	{/if}
 </div>
 {/if}
+
+
+
+

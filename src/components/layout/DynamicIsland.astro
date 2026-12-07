@@ -2,6 +2,7 @@
 import { Icon } from "astro-icon/components";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import ProfileCardSiteAvatar from "@components/layout/ProfileCardSiteAvatar.astro";
+import DisplaySettingsIntegrated from "@components/controls/DisplaySettingsIntegrated.svelte";
 import { announcementConfig, displaySettingsConfig, profileConfig, siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -66,6 +67,11 @@ const tabs = [
 		label: "主页资料",
 		icon: "material-symbols:person",
 	},
+    {
+		key: "display",
+		label: "外观设置",
+		icon: "material-symbols:palette-outline-rounded",
+	},
 	{
 		key: "settings",
 		label: "设置",
@@ -73,7 +79,7 @@ const tabs = [
 	},
 ];
 // 个人信息改为悬停「主页」展开，文章内容并入「文章」悬停面板，右侧只保留设置入口
-const actionTabs = tabs.filter((tab) => tab.key === "settings");
+const actionTabs = tabs.filter((tab) => tab.key === "settings" || tab.key === "display");
 
 const locale = siteConfig.lang.replace("_", "-");
 const monthFormatter = new Intl.DateTimeFormat(locale, { month: "short" });
@@ -217,6 +223,15 @@ const initialPageKind =
 	</svg>
 
 	<!-- 内容层：定位与尺寸跟随本体，收起 / 展开两态交叉淡换 -->
+    <div class="di-post-ears" data-di-post-ears aria-hidden="true">
+        <button type="button" class="di-post-ear di-post-ear--back" data-di-post-back data-di-no-drag>
+            <Icon name="material-symbols:arrow-back-rounded" is:inline />
+            <span>返回</span>
+        </button>
+        <a class="di-post-ear di-post-ear--category" data-di-post-category href={url("/list/")}>
+            <span data-di-post-category-label>文档</span>
+        </a>
+    </div>
 	<div class="di-content" data-di-content>
 		<!-- 收起态：两个面叠放，旋转翻页切换 -->
 		<div class="di-compact" data-di-compact>
@@ -332,13 +347,13 @@ const initialPageKind =
 									type="button"
 									title={tab.label}
 									aria-label={tab.label}
+                                    {...(tab.key === "display" ? { "aria-controls": "display-setting", "aria-expanded": "false" } : {})}
 								>
 									<Icon name={tab.icon} is:inline class="di-nav__action-icon"></Icon>
 								</button>
 							))}
 						</div>
-						{displaySettingsConfig.enable && <button id="display-settings-switch" class="di-nav__action" type="button" data-di-no-drag aria-label="显示设置" aria-controls="display-setting" aria-expanded="false"><Icon name="material-symbols:palette-outline-rounded" class="di-nav__action-icon" /></button>}
-						<button
+<button
 							class="di-nav__search"
 							data-di-action="search"
 							data-di-no-drag
@@ -379,6 +394,10 @@ const initialPageKind =
 					</div>
 					<!-- 个人信息面板：融合原资料卡的头像 / 名字 / 社交 / 热力图 / 站点 -->
 						<section class="di-panel di-panel--home" data-di-panel="home">
+                    
+                    <section class="di-panel di-panel--display" data-di-panel="display">
+                        <DisplaySettingsIntegrated embedded={true} client:idle />
+                    </section>
 					<div class="di-home" data-di-home>
 						<!-- 上部：左侧个人卡片 + 右侧热力图 -->
 						<div class="di-home__top">
@@ -654,3 +673,11 @@ const initialPageKind =
 		definePersistentIsland("dynamic-island", () => initDynamicIsland(islandRoot));
 	}
 </script>
+
+
+
+
+
+
+
+
