@@ -60,7 +60,8 @@ Nginx 在 `8080` 提供博客和 `/admin/`。静态 `/api/*.json` 由 Nginx 提�
    ```
    首次运行时为 `lzvior` 设置后台密码。脚本安装 Nginx 和 Node 22（至少 22.23），配置 `firefly-deploy` 与 `firefly-admin`，并在没有活动 swap 时创建 2 GiB swap。重新运行会保留后台凭据，并用传入的公钥更新 CI 登录钥匙。当前服务器由自动化初始化，初始密码保存在服务器仅 root 可读的 `/root/.firefly-initial-password`，请通过管理员 SSH 会话查看。
 3. 若已有后台环境文件，在 `/etc/firefly-admin.env` 中把 `ADMIN_USERNAME` 改为 `lzvior`，保留原密码哈希和 JWT 密钥。后台配置与数据分别持久化在 `/etc/firefly-admin.env` 和 `/var/lib/firefly-admin/kv.json`。已有云端 KV 数据需单独迁移。
-4. 在阿里云防火墙按需放行 `8080`，并让 CI 能连接 SSH 端口。HTTP 可预览公开博客。后台登录请用 HTTPS，或通过 SSH 隧道访问 `http://localhost:8080/admin/`：
+4. 在阿里云防火墙按需放行 `8080`，并让 CI 能连接 SSH 端口。`8080` 承载公开博客，必须保持公网可达（也是 EdgeOne 回源地址）；不要按端口加拦截，否则前台与回源一起断。
+   后台不同：nginx 对 `/admin/` 只放行 `127.0.0.1`，公网直连返回 403，因此**后台只能经 SSH 隧道访问**，且不经 CDN 回源：
    ```bash
    ssh -p 27926 -N -L 8080:127.0.0.1:8080 root@39.107.30.128
    ```
