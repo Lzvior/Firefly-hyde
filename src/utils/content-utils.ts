@@ -232,7 +232,6 @@ async function fetchBangumiArchiveData(): Promise<ArchiveItem[]> {
 
 	// 检查是否已配置用户ID
 	if (!username || username === "you-user-id" || username.trim() === "") {
-		console.log("[Archive] Bangumi 用户ID未配置，跳过获取");
 		return [];
 	}
 

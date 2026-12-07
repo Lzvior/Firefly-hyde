@@ -5,7 +5,7 @@ import type { SearchResult } from "@/global";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { bindSearchModalController } from "@/utils/search-modal-controller";
-import { url as formatUrl, getSearchUrl } from "@/utils/url-utils";
+import { getSearchUrl } from "@/utils/url-utils";
 
 // --- Props ---
 const { placeholders = [] }: { placeholders?: string[] } = $props();
@@ -44,21 +44,6 @@ function stopPlaceholderAnimation() {
 	}
 }
 
-// --- Mocks for Dev Mode ---
-const fakeResult: SearchResult[] = [
-	{
-		url: formatUrl("/"),
-		meta: { title: "This Is a Fake Search Result" },
-		excerpt:
-			"Because Pagefind cannot work in the <mark>dev</mark> environment.",
-	},
-	{
-		url: formatUrl("/"),
-		meta: { title: "If You Want to Test the Search" },
-		excerpt: "Try running <mark>npm build && npm preview</mark> instead.",
-	},
-];
-
 // --- Core Search Logic ---
 async function doSearch(kw: string) {
 	if (!kw) {
@@ -77,8 +62,6 @@ isSearching = true;
 			searchResults = await Promise.all(
 				response.results.map((item) => item.data()),
 			);
-		} else if (import.meta.env.DEV) {
-			searchResults = fakeResult;
 		}
 		if (version === searchVersion) result = searchResults;
 	} catch (error) {

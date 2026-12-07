@@ -61,10 +61,6 @@ export async function fetchBilibiliList(
 		fetchBilibiliByType(uid, 1),
 		fetchBilibiliByType(uid, 2),
 	]);
-	console.log(
-		`[Bilibili] Fetched ${animeItems.length + dramaItems.length} items (anime: ${animeItems.length}, drama: ${dramaItems.length}).`,
-	);
-
 	return [...animeItems, ...dramaItems].map((item) => ({
 		id: item.media_id,
 		title: item.title,

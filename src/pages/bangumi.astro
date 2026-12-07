@@ -80,26 +80,18 @@ async function fetchBangumiData(username: string, subjectType: number) {
 	const isDev = import.meta.env.DEV;
 	const maxPages = isDev ? 1 : 0; // 0 表示不限制
 
-	console.log(
-		`[Bangumi] ${isDev ? "🔧 Dev mode" : "🌐 Prod mode"} - fetching subjectType ${subjectType} data for user ${username}...`,
-	);
-
 	while (hasMore) {
 		// 开发模式限制：只获取一页
 		if (isDev && maxPages > 0 && allData.length >= limit * maxPages) {
-			console.log(`[Bangumi] Dev mode: fetched ${maxPages} page(s), stopping`);
 			break;
 		}
 
 		// 检查是否超过最大获取限制
 		if (maxTotal > 0 && allData.length >= maxTotal) {
-			console.log(`[Bangumi] Reached max fetch limit ${maxTotal}, stopping`);
 			break;
 		}
 
 		const url = `${bangumiConfig.apiUrl}/v0/users/${username}/collections?subject_type=${subjectType}&limit=${limit}&offset=${offset}`;
-
-		console.log(`[Bangumi] Fetching data: ${url} (fetched: ${allData.length})`);
 
 		const response = await fetch(url, {
 			// 构建期网络请求必须有上限，避免单个接口无响应拖垮整次构建
@@ -137,7 +129,6 @@ async function fetchBangumiData(username: string, subjectType: number) {
 		}
 	}
 
-	console.log(`[Bangumi] Fetched ${allData.length} items in total`);
 	return allData;
 }
 
@@ -151,12 +142,6 @@ const isUserIdConfigured =
 	bangumiConfig.username &&
 	bangumiConfig.username !== "you-user-id" &&
 	bangumiConfig.username.trim() !== "";
-
-if (!isUserIdConfigured) {
-	console.log("[Bangumi] ⚠️ Bangumi user ID not configured, skipping fetch");
-} else if (!isDynamic) {
-	console.log("[Bangumi] 🌐 Fetching data from API (static mode)");
-}
 
 if (!isDynamic) {
 	for (const [categoryKey, enabled] of Object.entries(
