@@ -168,7 +168,8 @@ function buildRouteMatcher(relPath) {
 
 const kv = createFileKV(KV_FILE);
 const CONTENT_DIR = resolve(process.env.FIREFLY_CONTENT_DIR || join(dirname(KV_FILE), "content"));
-const contentStore = createContentStore(CONTENT_DIR);
+const SEED_DIR = existsSync(join(__dirname, "seed/src")) ? join(__dirname, "seed/src") : join(__dirname, "../src");
+const contentStore = createContentStore(CONTENT_DIR, { seedRoot: SEED_DIR });
 const env = { ...process.env, FIREFLY_KV: kv, FIREFLY_CONTENT_DIR: CONTENT_DIR, FIREFLY_CONTENT_STORE: contentStore };
 
 let middlewareMod = null;
@@ -329,3 +330,4 @@ for (const sig of ["SIGINT", "SIGTERM"]) {
 		server.close(() => process.exit(0));
 	});
 }
+

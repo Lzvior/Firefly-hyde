@@ -123,11 +123,16 @@ function EditorForm({
 					type="date"
 					format="yyyy-MM-dd"
 				/>
-				<Form.Input
+				<Form.Select
 					field="category"
 					label="分类"
-					placeholder="如 Firefly"
+					placeholder="请选择或输入分类"
 					style={{ width: isMobile ? "100%" : 180 }}
+					filter
+					allowCreate
+					showClear
+					rules={[{ required: true, message: "必须填写分类" }]}
+					optionList={[]}
 				/>
 			</Space>
 			<Form.TagInput field="tags" label="标签" placeholder="回车添加标签" />
@@ -208,8 +213,6 @@ export function PostEditorPage() {
 	const isNew = !editPath;
 
 	const [body, setBody] = useState("");
-	// 新建时用户填写的目标文件路径（相对 blog 目录）
-	const [newPath, setNewPath] = useState("");
 	const formApiRef = useRef<FormApi<EditorFormValues> | null>(null);
 	// 保存单篇读到的原始 frontmatter，写回时合并保留未知字段
 	const baseFmRef = useRef<PostFrontmatter>({ title: "", published: "" });
@@ -244,10 +247,22 @@ export function PostEditorPage() {
 		},
 	});
 
-	// 目标文件路径：编辑用原路径，新建用用户填写的路径
+    const [formValues, setFormValues] = useState<EditorFormValues | null>(null);
+    useEffect(() => {
+        const handler = (values: EditorFormValues) => setFormValues(values);
+        formApiRef.current?.subscribe(handler);
+        return () => formApiRef.current?.unsubscribe(handler);
+    }, []);
+    
 	const targetPath = useMemo(
-		() => (isNew ? newPath.trim() : (editPath as string)),
-		[isNew, newPath, editPath],
+		() => {
+            if (!isNew) return editPath as string;
+            if (!formValues?.category || !formValues?.title) return "";
+            const safeCategory = String(formValues.category).replace(/[\/\\:*?"<>|]/g, "-");
+            const safeTitle = String(formValues.title).replace(/[\/\\:*?"<>|]/g, "-");
+            return `${safeCategory}/${safeTitle}.md`;
+        },
+		[isNew, editPath, formValues],
 	);
 
 	const doSave = useCallback(
@@ -261,20 +276,17 @@ export function PostEditorPage() {
 				return;
 			}
 			const values = api.getValues();
-
-			if (isNew) {
-				const p = newPath.trim();
-				if (!p) {
-					Toast.error("请填写文章文件路径，如 Firefly/新文章.md");
-					return;
-				}
-				if (!/\.mdx?$/.test(p)) {
-					Toast.error("文件路径需以 .md 或 .mdx 结尾");
-					return;
-				}
-			}
+            if (!values.category) {
+                Toast.error("必须填写分类，文件路径将自动生成为 分类/题目.md");
+                return;
+            }
 
 			const frontmatter = toFrontmatter(values, baseFmRef.current);
+            if (!targetPath || targetPath.endsWith("/.md")) {
+                Toast.error("分类和标题不可为空，无法生成路径");
+                return;
+            }
+
 			// 存草稿：强制 draft=true（生产构建过滤）；保存并发布：强制 draft=false。
 			// 与表单「草稿」开关解耦——右上角按钮语义优先，避免「存草稿却忘开开关」。
 			frontmatter.draft = skipBuild;
@@ -322,7 +334,7 @@ export function PostEditorPage() {
 				},
 			);
 		},
-		[isNew, newPath, body, targetPath, saveMutation, navigate],
+		[isNew, body, targetPath, saveMutation, navigate],
 	);
 
 	if (!isNew && detailQuery.isLoading) {
@@ -357,6 +369,14 @@ export function PostEditorPage() {
 	return (
 		<BusySpin spinning={saving} style={{ minHeight: "60vh" }}>
 			<div style={pageStyle}>
+				{isNew && (
+					<Banner
+						type="info"
+						closeIcon={null}
+						style={{ marginBottom: 16 }}
+						description="分类必填，文章路径将自动生成为 <分类>/<题目>.md"
+					/>
+				)}
 				{/* 吸顶区:标题行(含保存操作)sticky,滚动时钉在顶部,方便随时保存 */}
 				<div style={stickyStyle}>
 				{/* 小屏标题与按钮组分两行(按钮组自身可再换行),桌面保持单行两端对齐 */}
@@ -396,38 +416,10 @@ export function PostEditorPage() {
 				</div>
 			</div>
 
-			{isNew ? (
-				<Banner
-					type="info"
-					closeIcon={null}
-					style={{ marginBottom: 16 }}
-					description="新建文章：先填写目标文件路径（相对 src/content/posts），保存后写入仓库并触发构建。"
-				/>
-			) : (
-				<Text type="tertiary" style={{ display: "block", marginBottom: 16 }}>
-					文件路径：{editPath}
-				</Text>
-			)}
+
 
 			<Card>
-				{isNew ? (
-					<Form.Slot label="文章文件路径" style={{ marginBottom: 8 }}>
-						<input
-							style={{
-								width: "100%",
-								maxWidth: 480,
-								padding: "6px 12px",
-								borderRadius: 6,
-								border: "1px solid var(--semi-color-border)",
-								background: "var(--semi-color-fill-0)",
-								color: "var(--semi-color-text-0)",
-							}}
-							placeholder="如 Firefly/新文章.md"
-							value={newPath}
-							onChange={(e) => setNewPath(e.target.value)}
-						/>
-					</Form.Slot>
-				) : null}
+
 				<Form<EditorFormValues>
 					initValues={{
 						title: "",
@@ -450,3 +442,27 @@ export function PostEditorPage() {
 		</BusySpin>
 	);
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

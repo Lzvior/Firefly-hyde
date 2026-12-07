@@ -259,3 +259,26 @@ body[theme-mode="dark"] {
 	-webkit-tap-highlight-color: transparent;
 }
 
+
+/* 后台左侧导航：固定头尾，菜单列表区支持独立上下滑动 */
+.semi-navigation-vertical .semi-navigation-inner {
+	min-height: 0;
+}
+.semi-navigation-vertical .semi-navigation-header-list-outer {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	height: auto;
+}
+.semi-navigation-vertical .semi-navigation-header {
+	flex: 0 0 auto;
+}
+.semi-navigation-vertical .semi-navigation-list-wrapper {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-width: thin;
+	scrollbar-color: var(--semi-color-border-2) transparent;
+}

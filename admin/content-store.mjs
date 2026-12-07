@@ -8,7 +8,26 @@ function invalidPath() {
 	return Object.assign(new Error("Invalid content path"), { status: 400 });
 }
 
-export function createContentStore(root) {
+import { copyFile } from "node:fs/promises";
+
+export function createContentStore(root, options = {}) {
+	const base = resolve(root);
+	const seedRoot = options.seedRoot;
+
+	async function ensureSeeded() {
+		if (!seedRoot) return;
+		await mkdir(base, { recursive: true });
+		async function copyDir(src, dest) {
+			await mkdir(dest, { recursive: true });
+			for (const entry of await readdir(src, { withFileTypes: true })) {
+				const srcPath = join(src, entry.name);
+				const destPath = join(dest, entry.name);
+				if (entry.isDirectory()) await copyDir(srcPath, destPath);
+				else if (!existsSync(destPath)) await copyFile(srcPath, destPath);
+			}
+		}
+		await copyDir(seedRoot, base);
+	}
 	const base = resolve(root);
 	let queue = Promise.resolve();
 
@@ -54,6 +73,14 @@ export function createContentStore(root) {
 		try {
 			return await readFile(full, "utf8");
 		} catch (error) {
+			if (error.code === "ENOENT" && seedRoot) {
+				try {
+					return await readFile(join(seedRoot, path), "utf8");
+				} catch (seedError) {
+					if (seedError.code === "ENOENT") throw Object.assign(new Error("Content not found"), { status: 404 });
+					throw seedError;
+				}
+			}
 			if (error.code === "ENOENT") throw Object.assign(new Error("Content not found"), { status: 404 });
 			throw error;
 		}
@@ -204,5 +231,9 @@ export function createContentStore(root) {
 		});
 	}
 
-	return { head, raw, contents, markdown, files, exportAll, importAll, transact };
+	return { head, raw, contents, markdown, files, exportAll, importAll, transact, ensureSeeded };
 }
+
+
+
+

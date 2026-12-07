@@ -9,7 +9,7 @@ export type ImageProvider = "repo" | "custom" | "edgeone";
 // 提供方选项（配置页 Select 用）
 export const PROVIDER_OPTIONS: { value: ImageProvider; label: string }[] = [
 	{ value: "repo", label: "仓库静态图（无图床，随博客构建发布）" },
-	{ value: "custom", label: "外部图床（CloudFlare-ImgBed 等兼容服务）" },
+	{ value: "custom", label: "CloudFlare-ImgBed图床" },
 	{ value: "edgeone", label: "EdgeOne-Imgbed（CNB 图床）" },
 ];
 
@@ -114,3 +114,4 @@ export const imageHostingApi = {
 	remove: (key: string) =>
 		apiClient.post<{ ok: true; key: string }>("/api/image/delete", { key }),
 };
+

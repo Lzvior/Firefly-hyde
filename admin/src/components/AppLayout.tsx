@@ -320,7 +320,7 @@ export function AppLayout() {
 				<Sider
 					style={{
 						backgroundColor: "var(--semi-color-bg-1)",
-						overflowY: "auto",
+						height: "100%", overflow: "hidden",
 					}}
 				>
 					<Nav
@@ -454,3 +454,4 @@ export function AppLayout() {
 		</Layout>
 	);
 }
+

@@ -30,13 +30,22 @@ export async function onRequestPost(context) {
 	try { body = await context.request.json(); } catch { return json({ error: "请求体解析失败" }, 400); }
 	const current = await readConfig(context);
 	const source = body?.source ?? current.source;
-	const publishMode = body?.publishMode ?? current.publishMode;
+    const syncTarget = body?.syncTarget ?? current.syncTarget;
+	const publishMode = source === "server" ? "realtime" : (body?.publishMode ?? current.publishMode);
 	if (!["github", "cnb", "server"].includes(source)) return json({ error: "source 必须是 github、cnb 或 server" }, 400);
 	if (source === "server" && !context.env?.FIREFLY_CONTENT_STORE) return json({ error: "当前部署没有本地服务器内容存储；服务器模式只支持独立 Node 部署" }, 503);
+    if (source === "server" && syncTarget && !["github", "cnb"].includes(syncTarget)) return json({ error: "syncTarget 必须是 github 或 cnb" }, 400);
 	if (!["realtime", "rebuild"].includes(publishMode)) return json({ error: "publishMode 必须是 realtime 或 rebuild" }, 400);
 	const namespace = kv(context);
 	if (!namespace) return json({ error: "内容存储配置 KV 不可用" }, 503);
-	const config = { ...current, source, publishMode, version: current.version + 1, updatedAt: new Date().toISOString() };
+	const config = { ...current, source, publishMode, syncTarget, version: current.version + 1, updatedAt: new Date().toISOString() };
 	await namespace.put(KEY, JSON.stringify(config));
+    if (source === "server") {
+        await context.env.FIREFLY_CONTENT_STORE.ensureSeeded();
+    }
 	return json({ ok: true, config });
 }
+
+
+
+

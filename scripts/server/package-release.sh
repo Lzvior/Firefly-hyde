@@ -13,6 +13,8 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/admin"
 cp -a dist "$work/dist"
 cp -a admin/package.json admin/server.mjs admin/content-store.mjs admin/functions "$work/admin/"
+cp -a admin/seed "$work/admin/"
 printf '%s\n' "$1" > "$work/VERSION"
 cp "$work/VERSION" "$work/dist/release-version.txt"
 tar --create --gzip --file="$2" --directory="$work" VERSION dist admin
+
