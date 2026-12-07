@@ -4,8 +4,8 @@
 
 ## 1. 背景
 
-- 线上目标为 Cloudflare **Workers**（静态资产 + 代码）：`firefly-hyde.mourn.workers.dev`（账号 subdomain `mourn`）。
-  不是 Cloudflare Pages（`*.pages.dev`）。用户明确只走 Workers 形态。
+- 线上目标为 Cloudflare **Workers**（静态资产 + 代码）：`https://<WORKER_NAME>.<ACCOUNT_SUBDOMAIN>.workers.dev`。
+  使用 Workers 形态，不是 Cloudflare Pages（`*.pages.dev`）。
 - 现状 `wrangler.jsonc` 是**纯静态资产 Worker**（无 `main`、无 KV、无 secrets）：
   - `/admin/` 404：部署的资源集里没有 admin 文件（构建期 admin 装配步骤曾丢失，5bd0ab6b 修复；且 CF 布局在 `dist/client`，
     仓库根 wrangler.jsonc 的 `assets.directory` 却指向 `./dist`，存在错位部署的可能）。
@@ -18,7 +18,7 @@
 
 **目标**
 
-- `https://firefly-hyde.mourn.workers.dev/admin/` 完整可用：登录（含 KV 限流）、读（CNB API + KV）、写（isomorphic-git push CNB）。
+- `https://<WORKER_NAME>.<ACCOUNT_SUBDOMAIN>.workers.dev/admin/` 完整可用：登录（含 KV 限流）、读（CNB API + KV）、写（isomorphic-git push CNB）。
 - 业务函数代码**零改动**复用 `admin-cf/functions/`（运行时已是 Worker 兼容：Web Crypto、KV API、预打包 isomorphic-git，零 Node 内置依赖）。
 - 路由表由生成器产出，与函数目录永不失同步（`gen:admin-cf` 门禁覆盖）。
 - 一条命令完成构建+部署：`pnpm deploy:workers`。
@@ -147,7 +147,7 @@ KV 数据源为 EdgeOne 侧存量数据（moments/announcements/quotes/friends/s
 |---|---|---|
 | 路由表 | gen-functions 重跑 diff | 路由文件增减 → 表自动同步；manifest 审计 |
 | 本地 e2e | `npx wrangler dev`（miniflare，KV 本地模拟，`.dev.vars` 提供测试 secrets） | curl：`/`、`/admin/`、登录 401/200、`/api/auth/me` 带 cookie、未命中 `/api/xxx` 静态回退 |
-| 线上 | `CF_ORIGIN=https://firefly-hyde.mourn.workers.dev pnpm verify-deploy-cf` + 手工验收 | build-info commit 一致；写链路（git push CNB）只能线上验 |
+| 线上 | `CF_ORIGIN=https://<WORKER_NAME>.<ACCOUNT_SUBDOMAIN>.workers.dev pnpm verify-deploy-cf` + 手工验收 | build-info commit 一致；写链路（git push CNB）只能线上验 |
 
 本地实测结果（2026-11-19，wrangler 4.147.0 + miniflare，`.dev.vars` 测试凭据）：
 
@@ -166,7 +166,7 @@ KV 数据源为 EdgeOne 侧存量数据（moments/announcements/quotes/friends/s
 
 `.dev.vars` 加入 `.gitignore`（wrangler dev 约定路径）。
 
-## 6. 用户侧一次性步骤（CF 账号 mourn）
+## 6. 用户侧一次性步骤（Cloudflare 账号由部署者自行配置）
 
 1. `npx wrangler kv namespace create FIREFLY_KV` → 把 namespace id 填回 `wrangler.jsonc`
 2. secrets（逐个 `npx wrangler secret put <KEY>` 或控制台）：

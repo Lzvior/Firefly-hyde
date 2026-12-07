@@ -59,7 +59,10 @@ printf '%s\n' "$sudo_rules" | visudo -cf -
 printf '%s\n' "$sudo_rules" | install -m 0440 /dev/stdin /etc/sudoers.d/firefly-deploy
 
 if [[ ! -e /etc/firefly-admin.env ]]; then
-  read -rsp 'New lzvior admin password: ' password
+  read -rp 'Admin username [admin]: ' admin_username
+  admin_username=${admin_username:-admin}
+  [[ $admin_username =~ ^[A-Za-z0-9._-]+$ ]] || { echo 'Admin username contains unsupported characters' >&2; exit 64; }
+  read -rsp 'New admin password: ' password
   printf '\n'
   [[ -n $password ]] || { echo 'Admin password is required' >&2; exit 64; }
   hash=$(printf '%s' "$password" | /opt/firefly-node/bin/node --input-type=module -e '
@@ -71,7 +74,7 @@ if [[ ! -e /etc/firefly-admin.env ]]; then
   ')
   unset password
   jwt=$(/opt/firefly-node/bin/node --input-type=module -e 'import { randomBytes } from "node:crypto"; console.log(randomBytes(48).toString("hex"));')
-  printf 'ADMIN_USERNAME=lzvior\nADMIN_PASSWORD_HASH=%s\nJWT_SECRET=%s\n' "$hash" "$jwt" |
+  printf 'ADMIN_USERNAME=%s\nADMIN_PASSWORD_HASH=%s\nJWT_SECRET=%s\n' "$admin_username" "$hash" "$jwt" |
     install -m 0600 /dev/stdin /etc/firefly-admin.env
 fi
 chown root:root /etc/firefly-admin.env

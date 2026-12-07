@@ -12,13 +12,13 @@
 - 旧分类、标签、系列页面下线；文章分类链接改为归档筛选，分类总入口改为图谱。
 - 后台新增内容存储设置：GitHub／服务器，以及服务器实时发布／自动重建两种方式。
 - 后台新增版本化 JSON 导入导出接口，状态和备份保存在现有服务器 KV 文件中。
-- 环境变量模板更新为 `lzvior`、私有仓库 `https://github.com/Lzvior/Firefly-hyde.git`。密码只通过 `ADMIN_PASSWORD_HASH` 配置，不写入仓库。
+- 环境变量模板使用管理员自行配置的 `ADMIN_USERNAME` 与 Git 仓库地址。密码只通过 `ADMIN_PASSWORD_HASH` 配置，不写入仓库。
 
 ## 服务器上线前操作
 
-1. 用 `admin/scripts/generate-password-hash.mjs` 为密码 `lfz` 生成 PBKDF2 哈希。
-2. 把 `ADMIN_USERNAME=lzvior`、生成的 `ADMIN_PASSWORD_HASH` 和现有 `JWT_SECRET` 写入服务器 `/etc/firefly-admin.env`。
-3. 确认 `GIT_REMOTE_URL=https://github.com/Lzvior/Firefly-hyde.git` 和对应的 GitHub PAT 写入服务器环境。
-4. 重启 `firefly-admin.service` 后验证新账号登录，再在后台设置页选择内容源和发布方式。
+1. 使用 `admin/scripts/generate-password-hash.mjs` 为管理员自行设置的密码生成 PBKDF2 哈希。
+2. 把 `ADMIN_USERNAME=<管理员用户名>`、生成的 `ADMIN_PASSWORD_HASH` 和 `JWT_SECRET` 写入服务器私有环境文件。
+3. 确认 `GIT_REMOTE_URL=https://github.com/<OWNER>/<REPOSITORY>.git` 和对应 GitHub PAT 写入服务器私有环境。
+4. 重启后台服务后验证管理员登录，再在后台设置页选择内容源和发布方式。
 
 明文密码、PAT、JWT 和哈希不进入 Git 历史或备份文件。

@@ -74,7 +74,7 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 构建链路保持现状（CNB 流水线 `pnpm build`），末尾加同步：
 
 ```bash
-rsync -az --delete -e ssh ./dist/ root@<SWAS_IP>:/var/www/blog/
+rsync -az --delete -e ssh ./dist/ "$SERVER_USER@$SERVER_HOST:/var/www/blog/"
 ```
 
 Nginx 站点（`/etc/nginx/sites-available/blog` 或 `/etc/nginx/conf.d/blog.conf`）：

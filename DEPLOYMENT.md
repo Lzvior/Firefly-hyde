@@ -41,37 +41,39 @@
 
 ---
 
-## 2. 模式 B：独立服务器（Nginx + Node.js）+ EdgeOne 边缘加速回源
+## 2. 独立服务器模式（Nginx + Node.js）
 
-当前源站为阿里云轻量应用服务器 `39.107.30.128`，运行 **Alibaba Cloud Linux 4.0.3（x86_64）**。管理员通过 SSH 端口 `27926` 连接。发布完成后，Nginx 通过 `8080` 提供服务，可作为 EdgeOne 的回源地址。
+独立服务器模式支持自托管博客与管理后台。服务器地址、SSH 端口、账号、私钥、环境文件和运行时凭据应保存在管理员本机或服务器私有配置中，不写入仓库。
 
 ### 2.1 发布结构
 
-Nginx 在 `8080` 提供博客和 `/admin/`。静态 `/api/*.json` 由 Nginx 提供，其余 `/api/*` 转给 systemd 托管的 Node 服务，地址为 `127.0.0.1:8788`。
+服务器需要 Node.js 22.23+、Nginx 和 `admin/server.mjs`。Nginx 托管 `dist/` 静态站点与 `/admin/`，并将动态 `/api/*` 请求转发给后台 Node 服务。发布时将构建产物放入版本目录，再通过原子切换启用新版本；发布检查失败时应恢复上一版本。Nginx、systemd、数据目录及监听端口由服务器侧配置管理。
 
-每次发布放到 `/opt/firefly/releases/<commit>`。Nginx 和 systemd 共用 `/opt/firefly/current`，发布脚本原子替换这个符号链接、重启后台并检查首页、后台资源、健康端点和版本。检查失败时恢复旧链接并重启旧服务。首发失败时清除链接并停止后台服务。成功后最多保留当前版本和四个历史版本。
+仓库中的服务器端部署工具位于 [`scripts/server/`](scripts/server/)：
 
-### 2.2 初始化 Alibaba Cloud Linux 4
+- [`bootstrap-debian.sh`](scripts/server/bootstrap-debian.sh)：初始化服务器运行环境、服务账户及部署入口；
+- [`package-release.sh`](scripts/server/package-release.sh)：将指定提交对应的构建产物打包；
+- [`receive-release.sh`](scripts/server/receive-release.sh)：服务器接收发布包并交由激活流程处理；
+- [`verify-and-activate.mjs`](scripts/server/verify-and-activate.mjs) 与 [`activate-release.mjs`](scripts/server/activate-release.mjs)：激活版本、健康检查及失败回滚；
+- [`firefly-admin.service`](scripts/server/firefly-admin.service)：后台 API 的 systemd 服务模板；
+- [`firefly.nginx.conf`](scripts/server/firefly.nginx.conf)：Nginx 站点配置模板。
 
-1. 将 [`scripts/server/`](scripts/server/) 中的部署脚本上传到服务器。仓库不生成、不保存任何部署私钥；发布密钥由管理员在本机自行管理（见 §2.3）。
-2. 以管理员身份在服务器上运行现有引导入口。脚本会检测 `dnf`，兼容旧有的 Debian/Ubuntu 安装方式。公钥参数可选：传入时会把它写入 `firefly-deploy` 的 `authorized_keys`（且仅限执行 `receive-release.sh`），不传则跳过授权。
-   ```bash
-   sudo bash scripts/server/bootstrap-debian.sh                          # 不作任何公钥授权
-   sudo bash scripts/server/bootstrap-debian.sh ~/.ssh/id_ed25519.pub    # 授权管理员自己的公钥
-   ```
-   首次运行时为 `lzvior` 设置后台密码。脚本安装 Nginx 和 Node 22（至少 22.23），配置 `firefly-deploy` 与 `firefly-admin`，并在没有活动 swap 时创建 2 GiB swap。重新运行会保留后台凭据。当前服务器由自动化初始化，初始密码保存在服务器仅 root 可读的 `/root/.firefly-initial-password`，请通过管理员 SSH 会话查看。
-3. 若已有后台环境文件，在 `/etc/firefly-admin.env` 中把 `ADMIN_USERNAME` 改为 `lzvior`，保留原密码哈希和 JWT 密钥。后台配置与数据分别持久化在 `/etc/firefly-admin.env` 和 `/var/lib/firefly-admin/kv.json`。已有云端 KV 数据需单独迁移。
-4. 在阿里云防火墙按需放行 `8080`，并让 CI 能连接 SSH 端口。`8080` 承载公开博客，必须保持公网可达（也是 EdgeOne 回源地址）；不要按端口加拦截，否则前台与回源一起断。
-   后台不同：nginx 对 `/admin/` 只放行 `127.0.0.1`，公网直连返回 403，因此**后台只能经 SSH 隧道访问**，且不经 CDN 回源：
-   ```bash
-   ssh -p 27926 -N -L 8080:127.0.0.1:8080 root@39.107.30.128
-   ```
+### 2.2 初始化
+
+将 [`scripts/server/`](scripts/server/) 部署工具通过管理员本机的私有运维流程送到目标服务器，并按该服务器的发行版和安全策略执行初始化。初始化脚本支持 Debian/Ubuntu 与使用 `dnf` 的发行版；可选传入管理员自己的 Ed25519 公钥，部署授权仅限运行接收脚本。
+
+```bash
+sudo bash scripts/server/bootstrap-debian.sh
+sudo bash scripts/server/bootstrap-debian.sh ~/.ssh/id_ed25519.pub
+```
+
+初始化时设置后台登录凭据。认证哈希、JWT 密钥、Git 写入凭据和内容数据应放在服务器私有环境文件或持久化数据目录；不要把它们提交到仓库。后台配置和内容源迁移使用管理后台的导出与导入功能。
+
+后台仅对允许的管理入口开放访问。请按实际网络拓扑配置 Nginx 访问控制，避免未经授权的公网访问；SSH 隧道或固定出口访问方式由管理员保存在本机私有配置中。
 
 ### 2.3 手动发布
 
-已取消 GitHub Actions 自动部署。推送仓库不会更新此服务器，也不需要配置任何部署 Secrets。需要更新网站时，在本地构建并打包，再由管理员用本机自己的 SSH 密钥把发布包送到服务器——仓库不涉及任何私钥。
-
-后台的 Git 读写凭据只负责读写文章和配置，与服务器发布分开。GitHub 源使用 `GIT_REMOTE_URL=https://github.com/owner/repo.git` 和 `CNB_TOKEN`（该仓库的 PAT）；CNB 源设置 `CNB_REPO`、`CNB_USERNAME`、`CNB_TOKEN` 并留空 `GIT_REMOTE_URL`。修改环境文件后重启 `firefly-admin.service`。
+推送 Git 仓库不会自动更新独立服务器。更新网站时，在本地构建服务器模式产物并打包，再使用管理员本机私有的连接配置上传。仓库不保存服务器地址、SSH 端口、账号或私钥。
 
 ```bash
 pnpm install --frozen-lockfile
@@ -80,35 +82,13 @@ BUILD_ADMIN=server SKIP_ADMIN_INSTALL=1 pnpm build
 COMMIT_SHA=$(git rev-parse HEAD)
 bash scripts/server/package-release.sh "$COMMIT_SHA" /tmp/firefly.tar.gz
 
-# 用管理员自己的密钥上传；服务器端 receive-release.sh 只接受 deploy <sha>。
-ssh -p 27926 firefly-deploy@39.107.30.128 "deploy $COMMIT_SHA" < /tmp/firefly.tar.gz
+# SERVER_HOST、SERVER_PORT、DEPLOY_USER 和 SSH 配置仅从本机私有配置取得。
+ssh -p "$SERVER_PORT" "$DEPLOY_USER@$SERVER_HOST" "deploy $COMMIT_SHA" < /tmp/firefly.tar.gz
 ```
 
-`firefly-deploy` 的公钥授权在服务器侧完成（见 §2.2），私钥始终只在管理员本机。
+部署成功后，应验证 `/api/health`、`/release-version.txt`、博客首页和 `/admin/` 静态资源；服务器服务日志用于上线后排障。具体地址和访问参数只保存在本机私有运维配置中。
 
-在服务器本机检查版本和后台服务。
-
-```bash
-curl -fsS http://127.0.0.1:8080/release-version.txt
-curl -fsS http://127.0.0.1:8080/api/health
-sudo journalctl -u firefly-admin.service -n 50
-```
-
----
-
-服务器后台的内容源可选「服务器」。该模式把内容写入独立目录，不会同步到 GitHub/CNB。生产环境建议在 `/etc/firefly-admin.env` 设置 `FIREFLY_CONTENT_DIR=/var/lib/firefly-admin/content`，并确保 `firefly-admin` 用户可写。首次切换或更换服务器时，用后台「导出全部内容 / 导入备份」迁移。
-
-服务器内容保存与博客前台发布分开：静态页面在重新构建并发布前仍显示旧产物。若选择「重建后上线」，可配置 `FIREFLY_BUILD_HOOK_URL` 指向受保护的部署钩子，并设置 `FIREFLY_BUILD_HOOK_TOKEN`。后台会 POST `{ message, head, changed }` JSON，并用 `Authorization: Bearer <token>` 鉴权；钩子需负责构建并原子发布新静态目录。未配置钩子时后台会提示需要手动发布。选择「实时 API」只会让后台 API 立即读到服务器文件；当前博客静态页面不会自动重新渲染。
-
-```ini
-FIREFLY_CONTENT_DIR=/var/lib/firefly-admin/content
-FIREFLY_BUILD_HOOK_URL=https://deploy.example.com/firefly
-FIREFLY_BUILD_HOOK_TOKEN=<随机密钥>
-```
-
-改完环境文件后重启 `firefly-admin.service`。
-
----
+后台内容源可选择「服务器」，内容会写入服务器配置的持久化目录。后台 API 可直接读取服务器目录；静态前台页面在重新构建并发布前仍显示当前静态产物。构建钩子和内容目录等运行参数通过服务器私有环境文件配置。
 
 ## 3. 本地开发
 

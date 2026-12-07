@@ -34,13 +34,13 @@ main:
         - git-clone-yyds 
     - imports: https://cnb.cool/your-namespace/your-repo/-/blob/main/env.yml
       settings:
-        user: ${SSH_USER} # SSH用户名（从环境变量获取，避免硬编码敏感信息）
-        key: ${SSH_KEY} # SSH私钥（用于免密登录目标服务器，从环境变量获取）
-        port: 22 # SSH端口（默认22）
+        user: ${SSH_USER} # SSH用户名（CI 私有环境变量）
+        key: ${SSH_KEY} # SSH私钥（CI Secret）
+        port: ${SSH_PORT} # SSH端口（从 CI 私有环境变量读取）
         hosts:
-          - 666.666.666.666 # 目标服务器IP（要部署到的服务器地址，实际替换自己的服务器IP）
+          - ${SERVER_HOST} # 目标服务器主机名或地址（CI 私有环境变量）
         source: /dist # 待同步的本地文件目录（阶段3构建出的静态文件目录）
-        target: /root/rsync/your-domain.com/dist/ # 目标服务器上的存放路径
+        target: ${DEPLOY_TARGET} # 目标目录（CI 私有环境变量）
         delete: true # 同步时删除目标路径中不存在的文件（确保目标与本地完全一致，避免冗余文件）
       docker:
         image: docker.cnb.cool/znb/images/node:22
