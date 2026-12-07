@@ -60,3 +60,7 @@ package/
 .codex*
 .claude
 .mimocode
+
+# 部署私钥（严禁入库）
+.deploy-key.pem
+.tmp-admin-build/
