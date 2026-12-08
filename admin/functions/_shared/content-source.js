@@ -30,7 +30,12 @@ function sourcePath(key) {
 
 export async function getContentStorageConfig(env) {
 	const value = await getKVNamespace(env)?.get(CONFIG_KEY, { type: "json" });
-	return { ...DEFAULT_CONFIG, ...(value && typeof value === "object" ? value : {}) };
+	return normalizeContentStorageConfig(value);
+}
+
+export function normalizeContentStorageConfig(value) {
+	const config = { ...DEFAULT_CONFIG, ...(value && typeof value === "object" ? value : {}) };
+	return { ...config, publishMode: config.source === "server" ? "realtime" : "rebuild" };
 }
 
 export async function getServerContentStore(env) {

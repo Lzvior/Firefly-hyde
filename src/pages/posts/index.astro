@@ -1,0 +1,99 @@
+---
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import Markdown from "@/components/common/Markdown.astro";
+import { url } from "@/utils/url-utils";
+---
+
+<MainGridLayout title="文章" description="实时读取服务器内容的文章页面">
+	<article id="server-post" data-posts-api={url("/api/public/posts")} class="card-base rounded-(--radius-large) px-6 py-7 md:px-9 md:py-10">
+		<a href={url("/")} class="text-sm text-(--primary) hover:underline">← 返回首页</a>
+		<header class="my-6 border-b border-black/10 pb-5 dark:border-white/10">
+			<p id="server-post-category" class="mb-2 text-sm text-50"></p>
+			<h1 id="server-post-title" class="text-3xl font-bold text-90">正在读取文章…</h1>
+			<time id="server-post-date" class="mt-3 block text-sm text-50"></time>
+		</header>
+		<p id="server-post-status" class="text-70">正在连接文章 API…</p>
+		<Markdown class="server-post-body">
+			<div id="server-post-content"></div>
+		</Markdown>
+	</article>
+</MainGridLayout>
+
+<script>
+	import { marked } from "marked";
+
+	const apiBase = document.getElementById("server-post")?.dataset.postsApi || "/api/public/posts";
+	const titleNode = document.getElementById("server-post-title");
+	const categoryNode = document.getElementById("server-post-category");
+	const dateNode = document.getElementById("server-post-date");
+	const statusNode = document.getElementById("server-post-status");
+	const contentNode = document.getElementById("server-post-content");
+
+	const allowedTags = new Set([
+		"A", "BLOCKQUOTE", "BR", "CODE", "DEL", "EM", "H1", "H2", "H3", "H4", "H5", "H6",
+		"HR", "IMG", "LI", "OL", "P", "PRE", "S", "STRONG", "TABLE", "TBODY", "TD", "TH", "THEAD", "TR", "UL",
+	]);
+
+	function safeUrl(value: string): boolean {
+		if (value.startsWith("/") || value.startsWith("#")) return true;
+		try {
+			return ["http:", "https:", "mailto:"].includes(new URL(value, window.location.origin).protocol);
+		} catch {
+			return false;
+		}
+	}
+
+	function sanitizeHtml(markup: string): string {
+		const parsed = new DOMParser().parseFromString(markup, "text/html");
+		for (const element of [...parsed.body.querySelectorAll("*")]) {
+			if (!allowedTags.has(element.tagName)) {
+				element.replaceWith(...element.childNodes);
+				continue;
+			}
+			for (const attribute of [...element.attributes]) {
+				const name = attribute.name.toLowerCase();
+				const allowed = element.tagName === "A"
+					? ["href", "title", "target", "rel"].includes(name)
+					: element.tagName === "IMG"
+						? ["src", "alt", "title", "loading"].includes(name)
+						: element.tagName === "CODE" && name === "class" && /^language-[\w-]+$/.test(attribute.value);
+				if (!allowed || ((name === "href" || name === "src") && !safeUrl(attribute.value))) {
+					element.removeAttribute(attribute.name);
+				}
+			}
+			if (element.tagName === "A" && element.getAttribute("target") === "_blank") {
+				element.setAttribute("rel", "noopener noreferrer");
+			}
+		}
+		return parsed.body.innerHTML;
+	}
+
+	async function loadServerPost() {
+		if (!titleNode || !statusNode || !contentNode) return;
+		const path = new URLSearchParams(window.location.search).get("path");
+		if (!path) {
+			statusNode.textContent = "没有指定文章路径。";
+			return;
+		}
+		const endpoint = `${apiBase}/${path.split("/").map(encodeURIComponent).join("/")}`;
+		try {
+			const response = await fetch(endpoint, { cache: "no-store" });
+			if (!response.ok) throw new Error(response.status === 404 ? "文章不存在或尚未发布。" : "文章暂时无法读取。" );
+			const { post } = await response.json();
+			titleNode.textContent = post.title;
+			if (categoryNode) categoryNode.textContent = post.category || "文档";
+			if (dateNode) {
+				dateNode.textContent = post.published || "";
+				if (post.published) dateNode.setAttribute("datetime", post.published);
+			}
+			const html = await marked.parse(post.body || "");
+			contentNode.innerHTML = sanitizeHtml(String(html));
+			statusNode.remove();
+			document.title = `${post.title} | ${document.title}`;
+		} catch (error) {
+			statusNode.textContent = error instanceof Error ? error.message : "文章暂时无法读取。";
+		}
+	}
+
+	void loadServerPost();
+</script>

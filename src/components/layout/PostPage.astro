@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { getPostUrlBySlug } from "@utils/url-utils";
+import { getPostUrlBySlug, url } from "@utils/url-utils";
 import PostCard from "@/components/layout/PostCard.astro";
 import { siteConfig } from "@/config";
 import { assignCardDecors } from "@/utils/card-decor-utils";
@@ -47,6 +47,10 @@ const coverPositionClass =
   data-mobile-default-layout={mobileDefaultLayout}
   data-masonry-enabled={masonryEnabled}
   data-column-width={columnWidth}
+  data-current-page={page.currentPage}
+  data-posts-api={url("/api/public/posts")}
+  data-static-posts-api={url("/api/allPostMeta.json")}
+  data-post-viewer={url("/posts/")}
   style={`--post-card-min-width: ${columnWidth}px;`}
 >
   {
@@ -72,6 +76,91 @@ const coverPositionClass =
     ))
   }
 </div>
+
+<script>
+	interface PublicPost {
+		id: string;
+		path: string;
+		title: string;
+		published: string;
+		category: string;
+		description: string;
+		excerpt: string;
+		pinned: boolean;
+	}
+
+	function normalizedId(value: unknown): string {
+		return String(value ?? "").replace(/\.(md|mdx)$/i, "").replace(/^\/+|\/+$/g, "").toLowerCase();
+	}
+
+	function createLiveCard(post: PublicPost, viewerUrl: string): HTMLElement {
+		const card = document.createElement("article");
+		card.className = "post-card-wrapper no-cover card-base flex flex-col-reverse w-full rounded-(--radius-large) overflow-hidden relative post-card-item post-card-live";
+		card.dataset.livePostId = normalizedId(post.id);
+		if (post.pinned) card.classList.add("pinned");
+
+		const content = document.createElement("div");
+		content.className = "post-card-content relative flex flex-col h-full";
+		const title = document.createElement("a");
+		title.className = "post-card-title transition group w-full block font-bold text-90 hover:text-(--primary)";
+		title.textContent = post.title || post.id;
+		title.href = `${viewerUrl}?path=${encodeURIComponent(post.path)}`;
+		content.append(title);
+
+		const meta = document.createElement("div");
+		meta.className = "post-meta-root flex flex-wrap items-center gap-3 text-sm text-50";
+		if (post.published) {
+			const date = document.createElement("time");
+			date.dateTime = post.published;
+			date.textContent = post.published.slice(0, 10);
+			meta.append(date);
+		}
+		if (post.category) {
+			const category = document.createElement("span");
+			category.textContent = post.category;
+			meta.append(category);
+		}
+		content.append(meta);
+
+		const description = post.description || post.excerpt;
+		if (description) {
+			const excerpt = document.createElement("p");
+			excerpt.className = "text-80 mt-3";
+			excerpt.textContent = description;
+			content.append(excerpt);
+		}
+		card.append(content);
+		return card;
+	}
+
+	async function hydrateLivePosts() {
+		const container = document.getElementById("post-list-container");
+		if (!container || container.dataset.currentPage !== "1") return;
+		const postsApi = container.dataset.postsApi;
+		const staticApi = container.dataset.staticPostsApi;
+		const viewerUrl = container.dataset.postViewer;
+		if (!postsApi || !staticApi || !viewerUrl) return;
+
+		try {
+			const [liveResponse, staticResponse] = await Promise.all([
+				fetch(postsApi, { cache: "no-store" }),
+				fetch(staticApi, { cache: "no-store" }),
+			]);
+			if (!liveResponse.ok || !staticResponse.ok) return;
+			const liveData = await liveResponse.json();
+			const staticData = await staticResponse.json();
+			if (!Array.isArray(liveData.posts) || !Array.isArray(staticData)) return;
+
+			const known = new Set(staticData.map((post: { id?: string }) => normalizedId(post.id)));
+			const missing = (liveData.posts as PublicPost[]).filter((post) => !known.has(normalizedId(post.id)));
+			for (const post of [...missing].reverse()) container.prepend(createLiveCard(post, viewerUrl));
+		} catch {
+			// 保留静态列表；公开 API 暂时不可用时不影响已构建文章。
+		}
+	}
+
+	void hydrateLivePosts();
+</script>
 
 <!-- 立即执行脚本：防止刷新时的布局闪烁 -->
 <script is:inline define:vars={{ defaultLayout, mobileDefaultLayout, columnWidth }}>
@@ -383,6 +472,22 @@ const coverPositionClass =
 </style>
 
 <style>
+	#post-list-container > .post-card-live {
+		padding: 1.5rem;
+	}
+	#post-list-container > .post-card-live .post-card-content {
+		width: 100%;
+		padding: 0;
+	}
+	#post-list-container > .post-card-live .post-card-title {
+		font-size: 1.5rem;
+		line-height: 1.8rem;
+		margin-bottom: 0.75rem;
+	}
+	#post-list-container > .post-card-live .post-meta-root {
+		margin-bottom: 0.5rem;
+	}
+
   /* 布局切换动画 */
   #post-list-container {
     /* 限制过渡属性为 opacity 和 transform，避免响应父元素位置变化 */

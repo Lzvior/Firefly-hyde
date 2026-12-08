@@ -1,7 +1,7 @@
 import { requireAuth } from "../../_shared/requireAuth.js";
+import { normalizeContentStorageConfig } from "../../_shared/content-source.js";
 
 const KEY = "content_storage_config";
-const DEFAULTS = { source: "cnb", publishMode: "rebuild", version: 1, updatedAt: null };
 
 function json(data, status = 200) {
 	return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -14,7 +14,7 @@ function kv(context) {
 }
 async function readConfig(context) {
 	const value = await kv(context)?.get(KEY, { type: "json" });
-	return { ...DEFAULTS, ...(value && typeof value === "object" ? value : {}) };
+	return normalizeContentStorageConfig(value);
 }
 
 export async function onRequestGet(context) {
@@ -31,7 +31,7 @@ export async function onRequestPost(context) {
 	const current = await readConfig(context);
 	const source = body?.source ?? current.source;
     const syncTarget = body?.syncTarget ?? current.syncTarget;
-	const publishMode = source === "server" ? "realtime" : (body?.publishMode ?? current.publishMode);
+	const publishMode = source === "server" ? "realtime" : "rebuild";
 	if (!["github", "cnb", "server"].includes(source)) return json({ error: "source 必须是 github、cnb 或 server" }, 400);
 	if (source === "server" && !context.env?.FIREFLY_CONTENT_STORE) return json({ error: "当前部署没有本地服务器内容存储；服务器模式只支持独立 Node 部署" }, 503);
     if (source === "server" && syncTarget && !["github", "cnb"].includes(syncTarget)) return json({ error: "syncTarget 必须是 github 或 cnb" }, 400);

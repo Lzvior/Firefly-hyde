@@ -308,7 +308,7 @@ export function PostEditorPage() {
 								? "内容已保存到服务器，发布钩子已收到重建请求。"
 								: result.publishStatus === "manual-deploy-required"
 									? "内容已保存到服务器目录；尚未发布到静态网站，请执行服务器发布或配置 FIREFLY_BUILD_HOOK_URL。"
-									: "内容已写入服务器 API 数据源；静态页面尚未接入实时渲染，请使用重建发布使其上线。";
+									: "文章已保存到服务器；刷新前台首页即可看到，打开文章卡片会实时读取服务器正文。";
 						Modal.success({
 							title: result.branch === "server" ? "已保存到服务器" : "已提交到仓库",
 							content: serverMessage || (skipBuild
