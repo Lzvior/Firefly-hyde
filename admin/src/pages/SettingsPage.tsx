@@ -35,7 +35,7 @@ import {
 	imageHostingApi,
 	PROVIDER_OPTIONS,
 } from "@/api/imageHosting";
-import { type ContentSource, contentStorageApi, type PublishMode } from "@/api/contentStorage";
+import { type ContentSource, contentStorageApi, type PublishMode, type SyncTarget } from "@/api/contentStorage";
 import { type SiteFlags, flagsApi } from "@/api/flags";
 import { AdminPhotoProvider } from "@/components/AdminPhotoProvider";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -708,9 +708,8 @@ function ContentStorageTab() {
 			<label>内容存储位置<select value={source} onChange={(event) => setSource(event.target.value as ContentSource)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="server">服务器</option><option value="github">GitHub（Lzvior/Firefly-hyde）</option><option value="cnb">CNB 仓库</option></select></label>
 			{source === "server" && (
                 <label>服务器同步目标
-                    <select value={data.config.syncTarget || "github"} onChange={(event) => {
-                        const target = event.target.value as any;
-                        // 这里只是演示，真实应当保存到内部 state 或 mutation
+                    <select value={data?.config?.syncTarget || "github"} onChange={(event) => {
+                        const target = event.target.value as SyncTarget;
                         save.mutate({ source, publishMode, syncTarget: target });
                     }} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}>
                         <option value="github">GitHub（Lzvior/Firefly-hyde）</option>
@@ -718,7 +717,7 @@ function ContentStorageTab() {
                     </select>
                 </label>
             )}
-			<label>服务器发布方式<select value={publishMode} disabled={source === "server"} onChange={(event) => setPublishMode(event.target.value as PublishMode)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="rebuild">重建后上线（需配置发布钩子）</option><option value="realtime">实时 API（仅用于动态接口）</option></select></label>
+			<label>服务器发布方式<select value={publishMode} disabled={source === "server"} onChange={(event) => setPublishMode(event.target.value as PublishMode)} style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}><option value="rebuild">重建后上线（需配置发布钩子）</option><option value="realtime">实时 API（包含所有后台允许的改动）</option></select></label>
 			<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Button theme="solid" onClick={() => save.mutate({ source, publishMode })} loading={save.isPending}>保存设置</Button><Button onClick={() => window.open(contentStorageApi.exportUrl, "_blank")}>导出全部内容</Button><label><Button htmlType="button">导入备份</Button><input type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void importBackup(file); event.currentTarget.value = ""; }} /></label></div>
 		</div>
 	</div>;

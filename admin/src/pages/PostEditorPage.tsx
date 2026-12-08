@@ -248,11 +248,6 @@ export function PostEditorPage() {
 	});
 
     const [formValues, setFormValues] = useState<EditorFormValues | null>(null);
-    useEffect(() => {
-        const handler = (values: EditorFormValues) => setFormValues(values);
-        formApiRef.current?.subscribe(handler);
-        return () => formApiRef.current?.unsubscribe(handler);
-    }, []);
     
 	const targetPath = useMemo(
 		() => {
@@ -428,6 +423,7 @@ export function PostEditorPage() {
 						pinned: false,
 						draft: false,
 					}}
+					onValueChange={(values) => setFormValues(values as EditorFormValues)}
 				>
 					<EditorForm
 						body={body}

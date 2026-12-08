@@ -67,3 +67,4 @@ package/
 .build-tmp/
 .release-*.tar.gz
 .release-stage-*/
+/release/

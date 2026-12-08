@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, lstat, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, lstat, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 const HEAD_FILE = ".firefly-content-head";
@@ -8,28 +9,45 @@ function invalidPath() {
 	return Object.assign(new Error("Invalid content path"), { status: 400 });
 }
 
-import { copyFile } from "node:fs/promises";
-
 export function createContentStore(root, options = {}) {
 	const base = resolve(root);
 	const seedRoot = options.seedRoot;
-
-	async function ensureSeeded() {
-		if (!seedRoot) return;
-		await mkdir(base, { recursive: true });
-		async function copyDir(src, dest) {
-			await mkdir(dest, { recursive: true });
-			for (const entry of await readdir(src, { withFileTypes: true })) {
-				const srcPath = join(src, entry.name);
-				const destPath = join(dest, entry.name);
-				if (entry.isDirectory()) await copyDir(srcPath, destPath);
-				else if (!existsSync(destPath)) await copyFile(srcPath, destPath);
-			}
-		}
-		await copyDir(seedRoot, base);
-	}
-	const base = resolve(root);
 	let queue = Promise.resolve();
+	let seedPromise = null;
+
+	function ensureSeeded() {
+		if (!seedRoot) return Promise.resolve();
+		if (seedPromise) return seedPromise;
+		const run = queue.then(async () => {
+			async function copyMissing(path) {
+				const src = join(seedRoot, path.slice(4));
+				const dest = resolvePath(path);
+				await assertNoSymlink(dest);
+				const info = await lstat(src).catch((error) => {
+					if (error.code === "ENOENT") return null;
+					throw error;
+				});
+				if (info?.isDirectory()) {
+					for (const name of await readdir(src)) {
+						if (!name.startsWith(".")) await copyMissing(`${path}/${name}`);
+					}
+				} else if (info?.isFile()) {
+					await mkdir(dirname(dest), { recursive: true });
+					await copyFile(src, dest, constants.COPYFILE_EXCL).catch((error) => {
+						if (error.code !== "EEXIST") throw error;
+					});
+				}
+			}
+			for (const path of ["src/config/settings", "src/config/FooterConfig.html", "src/content", "src/data"]) {
+				await copyMissing(path);
+			}
+		});
+		seedPromise = run;
+		queue = run.catch(() => {
+			if (seedPromise === run) seedPromise = null;
+		});
+		return run;
+	}
 
 	function resolvePath(path) {
 		if (typeof path !== "string" || !path || path.includes("\\") || isAbsolute(path)) throw invalidPath();
@@ -68,6 +86,7 @@ export function createContentStore(root, options = {}) {
 	}
 
 	async function raw(path) {
+		await ensureSeeded();
 		const full = resolvePath(path);
 		await assertNoSymlink(full);
 		try {
@@ -75,7 +94,7 @@ export function createContentStore(root, options = {}) {
 		} catch (error) {
 			if (error.code === "ENOENT" && seedRoot) {
 				try {
-					return await readFile(join(seedRoot, path), "utf8");
+					return await readFile(join(seedRoot, path.slice(4)), "utf8");
 				} catch (seedError) {
 					if (seedError.code === "ENOENT") throw Object.assign(new Error("Content not found"), { status: 404 });
 					throw seedError;
@@ -87,6 +106,7 @@ export function createContentStore(root, options = {}) {
 	}
 
 	async function contents(path) {
+		await ensureSeeded();
 		const full = resolvePath(path);
 		await assertNoSymlink(full);
 		let entries;
@@ -188,6 +208,7 @@ export function createContentStore(root, options = {}) {
 	}
 
 	async function files() {
+		await ensureSeeded();
 		const result = [];
 		async function visit(dir) {
 			const path = dir ? dir.replaceAll(sep, "/") : "";
