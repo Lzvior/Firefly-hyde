@@ -86,6 +86,8 @@ type OverlaySliderItem = {
 
 type TabKey = "appearance" | "wallpaper" | "effects";
 
+let { embedded = false, panelEl = $bindable() }: { embedded?: boolean; panelEl?: HTMLElement } = $props();
+
 let hue = $state(getHue());
 const defaultHue = getDefaultHue();
 let wallpaperMode: WALLPAPER_MODE = $state(backgroundWallpaper.mode);
